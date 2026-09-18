@@ -1,0 +1,1 @@
+{"dependencies":{"playwright":"^1.57.0"},"description":"kita-brand — Playwright render pipeline for brand assets: HTML templates → PNG/MP4, no design tool needed","devDependencies":{"ffmpeg-static":"^5.0.0"},"name":"kita-brand","private":true,"scripts":{"content":"node content-engine.js","generate":"node generate.js","setup":"npx playwright install chromium"},"type":"module"}

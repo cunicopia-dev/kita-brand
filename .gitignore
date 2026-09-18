@@ -1,0 +1,13 @@
+# deps & temp
+node_modules/
+.vo-*/
+content/**/queue/_temp_*.html
+
+# generated assets — keep the dir skeleton, not the renders
+brand/output/*
+!brand/output/.gitkeep
+content/**/rendered/*
+!content/**/rendered/.gitkeep
+content/**/queue/*
+!content/**/queue/.gitkeep
+!content/**/queue/example.json
