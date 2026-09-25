@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!-- content/documents/report/template.html — generic print report, rendered to
+     PDF by lib/pdf.js (content-engine.js, render-pdf.js or renderPdf()).
+     A titled report: summary tiles, one long table that paginates with its
+     header row repeated on every page, optional notes. queue/example.json is
+     a 60-row license roster.
+
+     Data shape (see README, PDF output):
+       title, subtitle, as_of, footer_note, notes, table_caption
+       summary: [{ label, value, status? }]
+       columns: [{ label, align? }]                 align: "right"
+       rows:    [{ cells: [{ value, detail?, mono?, align?, status? }] }]
+       status:  "active" | "expiring" | "expired"   (text + symbol, never color alone)
+
+     Page size and margins come from the render options (Letter by default,
+     A4 with --format=A4), so this file has no @page size. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{title}} · {{org}}</title>
+<style>
+  @font-face { font-family: 'Kita Sans'; font-weight: 400; src: url('../../../shared/fonts/DejaVuSans.woff2') format('woff2'); }
+  @font-face { font-family: 'Kita Sans'; font-weight: 700; src: url('../../../shared/fonts/DejaVuSans-Bold.woff2') format('woff2'); }
+
+  :root {
+    --ink: #16181d;
+    --muted: #5b6270;
+    --rule: #c9ced6;
+    --band: #f2f4f7;
+    --ok: #1f6f43;
+    --warn: #8a5a00;
+    --bad: #a1261d;
+  }
+
+  /* Print basics: keep backgrounds, one font, sizes in pt. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Kita Sans', sans-serif; font-size: 9pt; line-height: 1.35; color: var(--ink); }
+
+  header.doc { padding-bottom: 10pt; border-bottom: 1.5pt solid var(--ink); margin-bottom: 12pt; }
+  header.doc h1 { font-size: 20pt; font-weight: 700; letter-spacing: -0.01em; }
+  header.doc .sub { margin-top: 3pt; color: var(--muted); }
+  header.doc .asof { margin-top: 3pt; font-weight: 700; }
+
+  /* Summary tiles: never split across a page break. */
+  .summary { display: flex; gap: 8pt; margin-bottom: 14pt; break-inside: avoid; }
+  .tile { flex: 1; border: 0.75pt solid var(--rule); border-radius: 3pt; padding: 7pt 9pt; }
+  .tile .value { font-size: 16pt; font-weight: 700; }
+  .tile .label { color: var(--muted); font-size: 8pt; }
+
+  h2 { font-size: 10.5pt; font-weight: 700; margin-bottom: 5pt; break-after: avoid; }
+
+  /* The long table. thead as table-header-group repeats on every page;
+     rows never split; the header row never strands at a page bottom. */
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  tfoot { display: table-footer-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th {
+    text-align: left; font-size: 7.5pt; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.04em; color: var(--muted);
+    padding: 5pt 6pt; border-bottom: 1pt solid var(--ink); background: #fff;
+  }
+  td { padding: 5pt 6pt; border-bottom: 0.5pt solid var(--rule); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: var(--band); }
+  .right { text-align: right; }
+  .mono { font-family: 'Kita Sans', monospace; letter-spacing: 0.02em; }
+  .detail { display: block; color: var(--muted); font-size: 7.5pt; }
+
+  /* Status: symbol + word + weight, so it survives grayscale printing and
+     screen readers. Color is the third cue, not the only one. */
+  .status { font-weight: 700; white-space: nowrap; }
+  .status::before { display: inline-block; width: 1.2em; }
+  .status-active   { color: var(--ok); }
+  .status-active::before   { content: "✓"; }
+  .status-expiring { color: var(--warn); }
+  .status-expiring::before { content: "▲"; }
+  .status-expired  { color: var(--bad); }
+  .status-expired::before  { content: "✕"; }
+
+  .notes { margin-top: 14pt; color: var(--muted); font-size: 8pt; break-inside: avoid; }
+</style>
+</head>
+<body>
+  <!-- Running header and footer (Chromium draws these inside the page
+       margins). pageNumber / totalPages are filled in per page. Use inline
+       styles and explicit pt sizes: this markup does not see the page CSS. -->
+  <template id="pdf-header">
+    <div style="width:100%; padding:0 0.6in; font-family:'Kita Sans',sans-serif; font-size:7.5pt; color:#5b6270; display:flex; justify-content:space-between;">
+      <span>{{org}}</span><span>{{title}} · as of {{as_of}}</span>
+    </div>
+  </template>
+  <template id="pdf-footer">
+    <div style="width:100%; padding:0 0.6in; font-family:'Kita Sans',sans-serif; font-size:7.5pt; color:#5b6270; display:flex; justify-content:space-between;">
+      <span>{{footer_note}}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>
+    </div>
+  </template>
+
+  <header class="doc">
+    <h1>{{title}}</h1>
+    {{#subtitle}}<div class="sub">{{subtitle}}</div>{{/subtitle}}
+    {{#as_of}}<div class="asof">As of {{as_of}}</div>{{/as_of}}
+  </header>
+
+  {{#summary.length}}
+  <section class="summary">
+    {{#summary}}
+    <div class="tile">
+      <div class="value">{{value}}</div>
+      <div class="label">{{#status}}<span class="status status-{{status}}"></span>{{/status}}{{label}}</div>
+    </div>
+    {{/summary}}
+  </section>
+  {{/summary.length}}
+
+  {{#table_caption}}<h2>{{table_caption}}</h2>{{/table_caption}}
+  <table>
+    <thead>
+      <tr>{{#columns}}<th{{#align}} class="{{align}}"{{/align}}>{{label}}</th>{{/columns}}</tr>
+    </thead>
+    <tbody>
+      {{#rows}}
+      <tr>{{#cells}}<td class="{{#align}}{{align}} {{/align}}{{#mono}}mono {{/mono}}"><span{{#status}} class="status status-{{status}}"{{/status}}>{{value}}</span>{{#detail}}<span class="detail">{{detail}}</span>{{/detail}}</td>{{/cells}}</tr>
+      {{/rows}}
+      {{^rows}}
+      <tr><td colspan="{{columns.length}}">No rows.</td></tr>
+      {{/rows}}
+    </tbody>
+  </table>
+
+  {{#notes}}<p class="notes">{{notes}}</p>{{/notes}}
+</body>
+</html>

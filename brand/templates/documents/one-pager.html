@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- brand/templates/documents/one-pager.html — one-shot PDF example.
+     Registered as "documents|one-pager|816|1056|pdf": one Letter page
+     (816x1056 CSS px = 8.5x11in), printed with zero page margin, so the
+     layout owns every inch. Placeholders are dot paths into
+     shared/copy/*.json (taglines.primary, features.0, ...). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{taglines.primary}}</title>
+<style>
+  @font-face { font-family: 'Kita Sans'; font-weight: 400; src: url('../../../shared/fonts/DejaVuSans.woff2') format('woff2'); }
+  @font-face { font-family: 'Kita Sans'; font-weight: 700; src: url('../../../shared/fonts/DejaVuSans-Bold.woff2') format('woff2'); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Kita Sans', sans-serif; color: #16181d; }
+  .page { width: 816px; height: 1056px; display: flex; flex-direction: column; overflow: hidden; }
+  .hero { background: #0a0a0a; color: #f5f5f5; padding: 96px 72px 72px; }
+  .hero h1 { font-size: 40pt; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+  .hero p { margin-top: 18px; font-size: 14pt; color: #a3a3a3; }
+  .body { flex: 1; padding: 56px 72px; }
+  .body h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: 0.08em; color: #5b6270; margin-bottom: 18px; }
+  .features { list-style: none; }
+  .features li { font-size: 15pt; padding: 14px 0; border-bottom: 1px solid #d9dde3; }
+  .features li::before { content: "✓"; display: inline-block; width: 1.6em; color: #16a34a; font-weight: 700; }
+  .cta { margin: 0 72px 72px; padding: 22px 28px; background: #16a34a; color: #fff; font-size: 16pt; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <h1>{{taglines.primary}}</h1>
+      <p>{{taglines.secondary}}</p>
+    </section>
+    <section class="body">
+      <h2>What you get</h2>
+      <ul class="features">
+        <li>{{features.0}}</li>
+        <li>{{features.1}}</li>
+        <li>{{features.2}}</li>
+      </ul>
+    </section>
+    <div class="cta">{{ctas.signup}} →</div>
+  </div>
+</body>
+</html>

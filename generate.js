@@ -13,6 +13,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { htmlToPdf } from './lib/pdf.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,8 +35,8 @@ function loadTemplates() {
   const sh = fs.readFileSync(shPath, 'utf-8');
   const block = sh.slice(sh.indexOf('TEMPLATES=('), sh.indexOf('\n)', sh.indexOf('TEMPLATES=(')));
   const out = [];
-  for (const m of block.matchAll(/"([^"|]+)\|([^"|]+)\|(\d+)\|(\d+)"/g)) {
-    out.push([m[1], m[2], Number(m[3]), Number(m[4])]);
+  for (const m of block.matchAll(/"([^"|]+)\|([^"|]+)\|(\d+)\|(\d+)(?:\|(pdf))?"/g)) {
+    out.push([m[1], m[2], Number(m[3]), Number(m[4]), m[5] || 'png']);
   }
   if (out.length === 0) throw new Error('No templates parsed from generate.sh');
   return out;
@@ -85,9 +86,9 @@ function injectCopy(html, copy) {
 /**
  * Generate a single asset
  */
-async function generateAsset(browser, category, name, width, height, copy) {
+async function generateAsset(browser, category, name, width, height, format, copy) {
   const templateFile = path.join(TEMPLATES_DIR, category, `${name}.html`);
-  const outputFile = path.join(OUTPUT_DIR, category, `${name}.png`);
+  const outputFile = path.join(OUTPUT_DIR, category, `${name}.${format}`);
 
   if (!fs.existsSync(templateFile)) {
     console.log(`⚠️  Template not found: ${category}/${name}.html`);
@@ -99,6 +100,17 @@ async function generateAsset(browser, category, name, width, height, copy) {
   // Read and process template
   let html = fs.readFileSync(templateFile, 'utf-8');
   html = injectCopy(html, copy);
+
+  if (format === 'pdf') {
+    // width/height are the page size in CSS px; the template owns its margins.
+    const pdf = await htmlToPdf(html, {
+      browser, baseDir: path.dirname(templateFile),
+      width: `${width}px`, height: `${height}px`, margin: '0',
+    });
+    fs.writeFileSync(outputFile, pdf);
+    console.log(`   ✓ Saved to brand/output/${category}/${name}.pdf`);
+    return true;
+  }
 
   // Create page and set content
   const page = await browser.newPage();

@@ -1,0 +1,1678 @@
+{
+ "pdf": {
+  "format": "Letter",
+  "date": "2026-09-01T00:00:00Z"
+ },
+ "title": "License Roster",
+ "org": "Harbor Street Barbers",
+ "subtitle": "Harbor Street Barbers · 118 Harbor St, Suite 2 · Shop license SH-40417",
+ "as_of": "Sep 1, 2026",
+ "summary": [
+  {
+   "label": "License holders",
+   "value": "60"
+  },
+  {
+   "label": "Active",
+   "value": "42",
+   "status": "active"
+  },
+  {
+   "label": "Expiring within 60 days",
+   "value": "4",
+   "status": "expiring"
+  },
+  {
+   "label": "Expired",
+   "value": "14",
+   "status": "expired"
+  }
+ ],
+ "table_caption": "All license holders, by last name",
+ "columns": [
+  {
+   "label": "License holder"
+  },
+  {
+   "label": "License #"
+  },
+  {
+   "label": "Type"
+  },
+  {
+   "label": "Issued",
+   "align": "right"
+  },
+  {
+   "label": "Expires",
+   "align": "right"
+  },
+  {
+   "label": "Status"
+  }
+ ],
+ "rows": [
+  {
+   "cells": [
+    {
+     "value": "Keiko Alvarez",
+     "detail": "677 days left"
+    },
+    {
+     "value": "CO-57731",
+     "mono": true
+    },
+    {
+     "value": "Cosmetologist"
+    },
+    {
+     "value": "Jul 10, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Jul 9, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Rosa Alvarez",
+     "detail": "651 days left"
+    },
+    {
+     "value": "ES-86748",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Jun 14, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Jun 13, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Jamal Bello",
+     "detail": "434 days left"
+    },
+    {
+     "value": "SA-20556",
+     "mono": true
+    },
+    {
+     "value": "Shampoo Assistant"
+    },
+    {
+     "value": "Nov 9, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Nov 9, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Luis Bello",
+     "detail": "201 days left"
+    },
+    {
+     "value": "NT-66429",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Mar 21, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Mar 21, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Mei Bellweather",
+     "detail": "expired 39 days ago"
+    },
+    {
+     "value": "MB-47959",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Jul 24, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Jul 24, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Nikolai Bellweather",
+     "detail": "expired 43 days ago"
+    },
+    {
+     "value": "BB-80335",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Jul 20, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Jul 20, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Keiko Brooks",
+     "detail": "569 days left"
+    },
+    {
+     "value": "MB-20561",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Mar 24, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Mar 23, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Mei Brooks",
+     "detail": "235 days left"
+    },
+    {
+     "value": "BB-26651",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Apr 24, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Apr 24, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Deshawn Castillo",
+     "detail": "505 days left"
+    },
+    {
+     "value": "SA-35533",
+     "mono": true
+    },
+    {
+     "value": "Shampoo Assistant"
+    },
+    {
+     "value": "Jan 19, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Jan 19, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Fatima Castillo",
+     "detail": "90 days left"
+    },
+    {
+     "value": "NT-13661",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Nov 30, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Nov 30, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Yuki Castillo",
+     "detail": "154 days left"
+    },
+    {
+     "value": "CO-44224",
+     "mono": true
+    },
+    {
+     "value": "Cosmetologist"
+    },
+    {
+     "value": "Feb 2, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Feb 2, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Camila Chen",
+     "detail": "14 days left"
+    },
+    {
+     "value": "MB-29830",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Sep 15, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Sep 15, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expiring",
+     "status": "expiring"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Mei Chen",
+     "detail": "554 days left"
+    },
+    {
+     "value": "NT-93137",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Mar 9, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Mar 8, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Seamus Chen",
+     "detail": "550 days left"
+    },
+    {
+     "value": "SA-33399",
+     "mono": true
+    },
+    {
+     "value": "Shampoo Assistant"
+    },
+    {
+     "value": "Mar 5, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Mar 4, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Brendan Farouk",
+     "detail": "50 days left"
+    },
+    {
+     "value": "BB-54909",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Oct 21, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Oct 21, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expiring",
+     "status": "expiring"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Grace Farouk",
+     "detail": "37 days left"
+    },
+    {
+     "value": "BB-58398",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Oct 8, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Oct 8, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expiring",
+     "status": "expiring"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Ines Farouk",
+     "detail": "412 days left"
+    },
+    {
+     "value": "ES-68829",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Oct 18, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Oct 18, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Keiko Gallagher",
+     "detail": "140 days left"
+    },
+    {
+     "value": "NT-83148",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Jan 19, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Jan 19, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Ana Haddad",
+     "detail": "617 days left"
+    },
+    {
+     "value": "ES-13544",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "May 11, 2026",
+     "align": "right"
+    },
+    {
+     "value": "May 10, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Carlos Herrera",
+     "detail": "466 days left"
+    },
+    {
+     "value": "SA-70707",
+     "mono": true
+    },
+    {
+     "value": "Shampoo Assistant"
+    },
+    {
+     "value": "Dec 11, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Dec 11, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Ines Herrera",
+     "detail": "419 days left"
+    },
+    {
+     "value": "CO-87905",
+     "mono": true
+    },
+    {
+     "value": "Cosmetologist"
+    },
+    {
+     "value": "Oct 25, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Oct 25, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Jamal Herrera",
+     "detail": "expired 174 days ago"
+    },
+    {
+     "value": "SA-25716",
+     "mono": true
+    },
+    {
+     "value": "Shampoo Assistant"
+    },
+    {
+     "value": "Mar 11, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Mar 11, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Mateo Herrera",
+     "detail": "471 days left"
+    },
+    {
+     "value": "MB-39719",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Dec 16, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Dec 16, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Omar Kowalski",
+     "detail": "310 days left"
+    },
+    {
+     "value": "MB-20728",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Jul 8, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Jul 8, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Sofia Kowalski",
+     "detail": "618 days left"
+    },
+    {
+     "value": "ES-64920",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "May 12, 2026",
+     "align": "right"
+    },
+    {
+     "value": "May 11, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Leah Laurent",
+     "detail": "expired 59 days ago"
+    },
+    {
+     "value": "MB-48399",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Jul 4, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Jul 4, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Yuki Lindqvist",
+     "detail": "525 days left"
+    },
+    {
+     "value": "NT-57393",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Feb 8, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Feb 8, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Tyrone Mendoza",
+     "detail": "187 days left"
+    },
+    {
+     "value": "BB-39260",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Mar 7, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Mar 7, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Camila Mensah",
+     "detail": "expired 123 days ago"
+    },
+    {
+     "value": "CO-56591",
+     "mono": true
+    },
+    {
+     "value": "Cosmetologist"
+    },
+    {
+     "value": "May 1, 2024",
+     "align": "right"
+    },
+    {
+     "value": "May 1, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Leah Mensah",
+     "detail": "expired 151 days ago"
+    },
+    {
+     "value": "MB-93743",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Apr 3, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Apr 3, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Rosa Mensah",
+     "detail": "expired 179 days ago"
+    },
+    {
+     "value": "SA-83304",
+     "mono": true
+    },
+    {
+     "value": "Shampoo Assistant"
+    },
+    {
+     "value": "Mar 6, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Mar 6, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Tomasz Mensah",
+     "detail": "expired 155 days ago"
+    },
+    {
+     "value": "MB-33900",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Mar 30, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Mar 30, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Brendan Moreau",
+     "detail": "expired 28 days ago"
+    },
+    {
+     "value": "NT-45381",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Aug 4, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Aug 4, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Kwame Moreau",
+     "detail": "574 days left"
+    },
+    {
+     "value": "ES-27139",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Mar 29, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Mar 28, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Nikolai Moreau",
+     "detail": "588 days left"
+    },
+    {
+     "value": "CO-90949",
+     "mono": true
+    },
+    {
+     "value": "Cosmetologist"
+    },
+    {
+     "value": "Apr 12, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Apr 11, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Rosa Moreau",
+     "detail": "352 days left"
+    },
+    {
+     "value": "SA-60566",
+     "mono": true
+    },
+    {
+     "value": "Shampoo Assistant"
+    },
+    {
+     "value": "Aug 19, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Aug 19, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Fatima Natarajan",
+     "detail": "173 days left"
+    },
+    {
+     "value": "MB-54571",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Feb 21, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Feb 21, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Marcus Natarajan",
+     "detail": "307 days left"
+    },
+    {
+     "value": "NT-21889",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Jul 5, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Jul 5, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Brendan Novak",
+     "detail": "expired 192 days ago"
+    },
+    {
+     "value": "SA-50580",
+     "mono": true
+    },
+    {
+     "value": "Shampoo Assistant"
+    },
+    {
+     "value": "Feb 22, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Feb 21, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Darnell O'Neil",
+     "detail": "226 days left"
+    },
+    {
+     "value": "NT-77676",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Apr 15, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Apr 15, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Mateo O'Neil",
+     "detail": "47 days left"
+    },
+    {
+     "value": "NT-89316",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Oct 18, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Oct 18, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expiring",
+     "status": "expiring"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Brendan Okafor",
+     "detail": "538 days left"
+    },
+    {
+     "value": "BB-72966",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Feb 21, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Feb 21, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Tomasz Okafor",
+     "detail": "406 days left"
+    },
+    {
+     "value": "MB-36787",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Oct 12, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Oct 12, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Brendan Petrov",
+     "detail": "551 days left"
+    },
+    {
+     "value": "ES-95587",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Mar 6, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Mar 5, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Leah Petrov",
+     "detail": "419 days left"
+    },
+    {
+     "value": "NT-30435",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Oct 25, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Oct 25, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Luis Petrov",
+     "detail": "284 days left"
+    },
+    {
+     "value": "BB-47674",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Jun 12, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Jun 12, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Marcus Petrov",
+     "detail": "605 days left"
+    },
+    {
+     "value": "MB-66045",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Apr 29, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Apr 28, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Omar Petrov",
+     "detail": "expired 112 days ago"
+    },
+    {
+     "value": "BB-31621",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "May 12, 2024",
+     "align": "right"
+    },
+    {
+     "value": "May 12, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Deshawn Price",
+     "detail": "expired 134 days ago"
+    },
+    {
+     "value": "ES-38140",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Apr 20, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Apr 20, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Fatima Price",
+     "detail": "125 days left"
+    },
+    {
+     "value": "BB-83972",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Jan 4, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Jan 4, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Sofia Price",
+     "detail": "289 days left"
+    },
+    {
+     "value": "MB-79807",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Jun 17, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Jun 17, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Nikolai Ruiz",
+     "detail": "689 days left"
+    },
+    {
+     "value": "BB-59313",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Jul 22, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Jul 21, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Tyrone Sato",
+     "detail": "289 days left"
+    },
+    {
+     "value": "ES-90377",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Jun 17, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Jun 17, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Ana Tanaka",
+     "detail": "210 days left"
+    },
+    {
+     "value": "ES-90160",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Mar 30, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Mar 30, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Carlos Tanaka",
+     "detail": "expired 83 days ago"
+    },
+    {
+     "value": "ES-83434",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Jun 10, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Jun 10, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Hannah Tanaka",
+     "detail": "135 days left"
+    },
+    {
+     "value": "NT-80239",
+     "mono": true
+    },
+    {
+     "value": "Nail Technician"
+    },
+    {
+     "value": "Jan 14, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Jan 14, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Leah Tanaka",
+     "detail": "423 days left"
+    },
+    {
+     "value": "BB-70052",
+     "mono": true
+    },
+    {
+     "value": "Barber"
+    },
+    {
+     "value": "Oct 29, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Oct 29, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Tyrone Tanaka",
+     "detail": "511 days left"
+    },
+    {
+     "value": "ES-34000",
+     "mono": true
+    },
+    {
+     "value": "Esthetician"
+    },
+    {
+     "value": "Jan 25, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Jan 25, 2028",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Andre Washington",
+     "detail": "428 days left"
+    },
+    {
+     "value": "CO-99485",
+     "mono": true
+    },
+    {
+     "value": "Cosmetologist"
+    },
+    {
+     "value": "Nov 3, 2025",
+     "align": "right"
+    },
+    {
+     "value": "Nov 3, 2027",
+     "align": "right"
+    },
+    {
+     "value": "Active",
+     "status": "active"
+    }
+   ]
+  },
+  {
+   "cells": [
+    {
+     "value": "Tyrone Washington",
+     "detail": "expired 190 days ago"
+    },
+    {
+     "value": "MB-95154",
+     "mono": true
+    },
+    {
+     "value": "Master Barber"
+    },
+    {
+     "value": "Feb 24, 2024",
+     "align": "right"
+    },
+    {
+     "value": "Feb 23, 2026",
+     "align": "right"
+    },
+    {
+     "value": "Expired",
+     "status": "expired"
+    }
+   ]
+  }
+ ],
+ "notes": "Expiring means the license expires within 60 days of the as-of date. Renew at the state board before the expiry date; an expired license holder may not work on the floor.",
+ "footer_note": "Harbor Street Barbers · License Roster · as of Sep 1, 2026"
+}
