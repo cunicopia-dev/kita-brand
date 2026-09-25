@@ -15,6 +15,9 @@
  *   3. Drop a JSON data file in content/<type>/queue/
  *   4. Run this generator
  *   5. Output appears in content/<type>/rendered/
+ *
+ * KITA_BRAND_CONTENT_DIR points the engine at another content/ tree (tests,
+ * or a product repo that keeps its queues outside this module).
  */
 
 import { chromium } from 'playwright';
@@ -22,6 +25,7 @@ import { spawn, execFileSync } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { renderPdf } from './lib/pdf.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,6 +35,7 @@ const HEADED = process.argv.includes('--headed');
 const FPS_ARG = process.argv.find(a => a.startsWith('--fps='));
 const FPS = FPS_ARG ? parseInt(FPS_ARG.split('=')[1], 10) : 30;
 const CRF = 18;
+const CONTENT_DIR = path.resolve(process.env.KITA_BRAND_CONTENT_DIR || path.join(__dirname, 'content'));
 
 // ---------------------------------------------------------------------------
 // Content type registry — THE per-project config for this engine.
@@ -39,6 +44,9 @@ const CRF = 18;
 //   queue/          drop JSON data files here; each becomes one render
 //   rendered/       output lands here; queue file is consumed (deleted)
 // duration: 0 → static PNG. duration > 0 → MP4 via frame-by-frame capture.
+// format: 'pdf' → paginated PDF via lib/pdf.js; `pdf` holds the default
+// render options (format, margin, landscape, date), and a queue file's own
+// `pdf` key overrides them per render. width/height/duration don't apply.
 // ---------------------------------------------------------------------------
 const CONTENT_TYPES = {
   // --- video (1080x1920 vertical) ---
@@ -72,6 +80,11 @@ const CONTENT_TYPES = {
     height: 720,
     duration: 0, // 0 = static image
     format: 'png'
+  },
+  // --- documents (paginated PDF) ---
+  'documents/report': {
+    format: 'pdf',
+    pdf: { format: 'Letter' }
   }
 };
 
@@ -152,7 +165,7 @@ async function renderVideo(page, outputPath, width, height, duration) {
  * fade-out. Video stream is copied, not re-encoded.
  */
 async function muxAudio(videoPath, audioFile, duration) {
-  const audioPath = path.resolve(__dirname, 'content', 'audio', audioFile);
+  const audioPath = path.resolve(CONTENT_DIR, 'audio', audioFile);
   if (!fs.existsSync(audioPath)) {
     console.warn(`   ⚠️  Audio not found, skipping bed: ${audioPath}`);
     return;
@@ -200,7 +213,7 @@ const VO_OUTRO = 2.2;
 function synthLine(text, outBase, data) {
   const engine = data.vo_engine || 'say';
   if (engine === 'kokoro') {
-    const script = path.resolve(__dirname, 'content', 'scripts', 'tts-kokoro.sh');
+    const script = path.resolve(CONTENT_DIR, 'scripts', 'tts-kokoro.sh');
     const wav = outBase + '.wav';
     if (fs.existsSync(script)) {
       try {
@@ -272,7 +285,7 @@ async function mixAudio(videoPath, data, duration, vo) {
   let inIdx = 1;
 
   if (data.audio) {
-    const bedPath = path.resolve(__dirname, 'content', 'audio', data.audio);
+    const bedPath = path.resolve(CONTENT_DIR, 'audio', data.audio);
     if (fs.existsSync(bedPath)) {
       // loop the bed so it always outlasts the (VO-driven) video length
       inputs.push('-stream_loop', '-1', '-i', bedPath);
@@ -316,11 +329,11 @@ async function mixAudio(videoPath, data, duration, vo) {
  */
 async function processItem(browser, contentType, config, queueFile) {
   const { width, height, duration, format } = config;
-  const contentDir = path.resolve(__dirname, 'content', contentType);
+  const contentDir = path.resolve(CONTENT_DIR, contentType);
   const templatePath = path.resolve(contentDir, 'template.html');
   const queuePath = path.resolve(contentDir, 'queue', queueFile);
   const baseName = path.basename(queueFile, '.json');
-  const outputExt = format === 'mp4' ? 'mp4' : 'png';
+  const outputExt = format === 'mp4' || format === 'pdf' ? format : 'png';
   const outputPath = path.resolve(contentDir, 'rendered', `${baseName}.${outputExt}`);
 
   // Load template and data
@@ -331,6 +344,8 @@ async function processItem(browser, contentType, config, queueFile) {
 
   const templateHtml = fs.readFileSync(templatePath, 'utf-8');
   const data = JSON.parse(fs.readFileSync(queuePath, 'utf-8'));
+
+  if (format === 'pdf') return processDocument(browser, contentType, config, templatePath, queuePath, data, outputPath);
 
   // Synthesize VO first so measured line lengths drive the scene schedule
   // (injects t_total / t_starts / voN_start before template injection)
@@ -380,10 +395,30 @@ async function processItem(browser, contentType, config, queueFile) {
 }
 
 /**
+ * Render one queued document to PDF. The template is rendered in place (no
+ * temp file), so relative font and image URLs resolve from its directory.
+ */
+async function processDocument(browser, contentType, config, templatePath, queuePath, data, outputPath) {
+  console.log(`\n📄 Processing: ${contentType}/${path.basename(queuePath)}`);
+  try {
+    const result = await renderPdf(templatePath, data, outputPath, {
+      ...config.pdf, ...data.pdf, browser,
+    });
+    const size = (result.bytes / 1024).toFixed(1);
+    console.log(`   ✅ PDF: ${outputPath} (${result.pages} pages, ${size} KB)`);
+    fs.unlinkSync(queuePath);
+    return true;
+  } catch (err) {
+    console.error(`   ❌ Error: ${err.message}`);
+    return false;
+  }
+}
+
+/**
  * Scan and process queued items for a content type
  */
 async function processContentType(browser, contentType, config) {
-  const queueDir = path.resolve(__dirname, 'content', contentType, 'queue');
+  const queueDir = path.resolve(CONTENT_DIR, contentType, 'queue');
 
   if (!fs.existsSync(queueDir)) {
     return 0;
