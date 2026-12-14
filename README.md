@@ -232,3 +232,10 @@ To send the PDF, attach `path` with kita-email. The attachment step is not built
 - Frame-by-frame video capture is slow for long videos; it's tuned for 8–20s shorts.
 - Webfonts: the PNG/MP4 renderers wait 500ms after load so fonts settle before capture. The PDF renderer waits on `document.fonts.ready` and fails on a font that does not load. Self-host fonts next to templates for hermetic renders.
 - Everything renders from `file://` — no server, no network, fully offline-capable.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+If you build on kita-brand, keep the NOTICE with your copy.
+
+kita-brand is part of [kita](https://github.com/cunicopia-dev/kita), a kit of small parts for building micro-SaaS.

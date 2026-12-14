@@ -1,0 +1,14 @@
+kita-brand
+Copyright 2026 The kita authors.
+https://github.com/cunicopia-dev/kita-brand
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Under the license, anyone redistributing kita-brand or a work built on it must
+keep this NOTICE file (or its attribution notices) with their distribution.
+
+This product includes the following third-party work.
+
+DejaVu fonts (shared/fonts/DejaVuSans*.woff2)
+  © Bitstream, Inc. and the DejaVu fonts team.
+  Included unmodified under the Bitstream Vera / DejaVu fonts license.
+  Source: https://dejavu-fonts.github.io/
