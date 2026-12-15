@@ -33,6 +33,7 @@ These came up more than once and should become library code instead of being cop
 ## Learned the hard way (2026-12-14)
 
 - **Two renders at once.** Stopping a backgrounded render killed the shell wrapper but left its node process alive, so two renders wrote the same MP4 and split the GPU, which made a 74 s render feel endless. *Fix:* the engine takes a lock per output file (pid file in `rendered/`), refuses a second writer, and `kita render --stop` kills the right process tree.
+- **The render ignores SIGTERM.** `pkill` (SIGTERM) left `node content-engine.js` running a second time; only `kill -9` stopped it. The engine should trap SIGTERM/SIGINT, close Chromium and ffmpeg, and exit, so a stop is a stop.
 - **Proof mode was the biggest single win.** `--proof` (720p, 24 fps, GPU canvases shrunk through `window.KITA_PROOF`) cut a 74 s render to about 4.3 min. A template has to opt in by sizing its WebGL canvas from `KITA_PROOF`; the shared GL helper should do that automatically.
 - **Stills compete with renders for the GPU.** Check stills before starting a render, or while none is running.
 - **Composition across layers.** The 2D garden is drawn on top of the raymarched creature, so placing them needs both cameras in mind (the GL camera moves the creature, a 2D transform moves the garden). *Fix:* one scene-space description of where things sit, which both the GL and 2D layers read.

@@ -16,7 +16,7 @@
     text-shadow: 0 0 18px rgba(140,200,255,0.35); opacity: 0; }
   .answer span { opacity: 0; }
   /* the chat: ordinary, flat, bright; no real product's look or name */
-  .chat { position: absolute; inset: 0; background: #f6f5fa; font-family: 'Geist', 'Helvetica Neue', sans-serif; color: #24212e; }
+  .chat { position: absolute; inset: 0; isolation: isolate; background: #f6f5fa; font-family: 'Geist', 'Helvetica Neue', sans-serif; color: #24212e; }
   .chat .zoom { position: absolute; inset: 0; }
   .chat .top { position: absolute; top: 0; left: 0; right: 0; height: 72px; z-index: 2; background: #f6f5fa; border-bottom: 1px solid #e4e1ec;
     display: flex; align-items: center; justify-content: center; font-size: 20px; color: #6b6678; }
@@ -89,6 +89,7 @@
   </div>
   <div class="input"><span id="typed"></span><span class="caret" id="caret"></span><span class="ph" id="ph">Message the assistant</span><div class="send">↑</div></div>
 </div></div>
+<canvas id="room" width="1920" height="1080" style="display:none"></canvas>
 <div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by">a short film by Keith Cunic</div></div>
 <canvas id="grain" class="grain" width="960" height="540"></canvas>
 
@@ -273,7 +274,8 @@ const EXP0 = 11.5, VIG = 9.5;                       // abyss-relative: the exper
 const GARDEN0 = EXP0 + 4 * VIG + 0.5, GLEN = 18;   // scene 5: the garden
 // scene 6, "hey" (abyss-relative): the chat, the deep, the chat again
 const HEY = GARDEN0 + GLEN, EYES = HEY + 2.6, ASK = HEY + 4.6, SURE = ASK + 3.0, LOAD = SURE + 1.2;
-const DURATION = LOAD + 9.0;
+const ROOM = LOAD + 9.0, CLICK = ROOM + 10.6;        // scene 7: the apartment
+const DURATION = CLICK + 1.4;
 const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const norm = (a) => { const l = Math.hypot(...a); return [a[0]/l, a[1]/l, a[2]/l]; };
@@ -701,6 +703,94 @@ function drawScene6(ta) {
   return ui;
 }
 
+
+// ---- scene 7: the apartment. The human side, for the first time: flat, a little crude, ordinary.
+// Sodium-orange lamp light, blue TV flicker on the walls; lines boil slightly, like hand-drawn animation.
+const rc = document.getElementById('room').getContext('2d');
+const RINK = '#1d1416';
+function wob(pts, seed, amt = 2.2) {  // boiling line: re-jitter 8 times a second
+  return pts.map(([x, y], i) => { const r = rng(seed * 131 + i * 17); return [x + (r() - 0.5) * amt, y + (r() - 0.5) * amt]; });
+}
+function shape(pts, fill, seed, close = true, w = 3) {
+  const q = wob(pts, seed); rc.beginPath(); q.forEach(([x, y], i) => i ? rc.lineTo(x, y) : rc.moveTo(x, y)); if (close) rc.closePath();
+  if (fill) { rc.fillStyle = fill; rc.fill(); } rc.strokeStyle = RINK; rc.lineWidth = w; rc.stroke();
+}
+const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const ell = (cx, cy, rx, ry, n = 28) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
+function drawRoom(r) {
+  const b = Math.floor(r * 8);                                   // boil phase
+  const flick = 0.55 + 0.25 * Math.sin(r * 23.0) * Math.sin(r * 7.3) + 0.2 * (rng(Math.floor(r * 10))() - 0.5);
+  const push = easeInOut(clamp(r / 9.5));
+  rc.setTransform(1, 0, 0, 1, 0, 0);
+  rc.fillStyle = '#2a1d1f'; rc.fillRect(0, 0, W, H);
+  rc.save(); rc.translate(980, 700); rc.scale(lerp(1.0, 1.5, push), lerp(1.0, 1.5, push)); rc.translate(-980, -700 + push * 40);
+  // wall light: the lamp, and the television
+  let g = rc.createRadialGradient(260, 260, 10, 260, 260, 900); g.addColorStop(0, 'rgba(236,142,64,0.55)'); g.addColorStop(1, 'rgba(236,142,64,0)');
+  rc.fillStyle = g; rc.fillRect(-400, -400, 2800, 2000);
+  g = rc.createRadialGradient(1760, 420, 10, 1760, 420, 900); g.addColorStop(0, `rgba(96,150,255,${0.38 * flick})`); g.addColorStop(1, 'rgba(96,150,255,0)');
+  rc.fillStyle = g; rc.fillRect(-400, -400, 2800, 2000);
+  // window onto other people's windows
+  shape(rect(520, 130, 340, 290), '#141a2e', b + 1);
+  for (let k = 0; k < 9; k++) { const q = rng(80 + k); if (q() < 0.45) continue; const x = 540 + (k % 3) * 108 + q() * 20, y = 150 + Math.floor(k / 3) * 88 + q() * 14;
+    rc.fillStyle = q() < 0.5 ? 'rgba(240,180,90,0.8)' : 'rgba(120,170,255,0.6)'; rc.fillRect(x, y, 30, 22); }
+  shape([[690, 130], [690, 420]], null, b + 2, false, 3); shape([[520, 275], [860, 275]], null, b + 3, false, 3);
+  // the lamp
+  shape([[200, 200], [320, 200], [350, 290], [170, 290]], '#e9a25a', b + 4);
+  shape([[258, 290], [262, 640]], null, b + 5, false, 4);
+  // the television, at the edge of the frame
+  shape(rect(1570, 250, 380, 300), '#151518', b + 6);
+  rc.fillStyle = `rgba(110,160,255,${0.55 + 0.35 * flick})`; rc.fillRect(1592, 270, 340, 258);
+  rc.fillStyle = `rgba(255,255,255,${0.15 * flick})`; rc.fillRect(1640, 310 + (b % 5) * 30, 200, 40);
+  // the table
+  shape([[-60, 760], [1980, 760], [1980, 1140], [-60, 1140]], '#5a3a2c', b + 7);
+  rc.fillStyle = 'rgba(236,142,64,0.10)'; rc.fillRect(-60, 760, 2040, 30);
+  // dinner, half eaten
+  shape(ell(400, 880, 170, 54), '#e6ddcf', b + 8);
+  shape(ell(400, 876, 120, 36), '#efe7da', b + 9);
+  for (let k = 0; k < 9; k++) { const q = rng(300 + k), cx = 360 + q() * 70, cy = 868 + q() * 20;
+    shape(Array.from({ length: 9 }, (_, i) => [cx + Math.cos(i * 0.9 + k) * (16 + i * 2), cy + Math.sin(i * 0.9 + k) * (6 + i)]), null, b + 10 + k, false, 0);
+    rc.strokeStyle = '#d9893f'; rc.lineWidth = 4; rc.stroke(); }
+  shape([[470, 845], [600, 805]], null, b + 30, false, 5);
+  shape([[600, 805], [624, 796], [628, 806], [604, 814]], '#c9c4cc', b + 31);
+  // a glass of water
+  shape([[1440, 700], [1510, 700], [1500, 850], [1450, 850]], 'rgba(190,210,230,0.35)', b + 32);
+  rc.fillStyle = 'rgba(150,190,230,0.35)'; rc.fillRect(1452, 770, 50, 78);
+  // the laptop
+  shape([[700, 870], [1260, 870], [1320, 990], [640, 990]], '#b6b2c0', b + 33);
+  shape(rect(718, 470, 524, 400), '#1f1d24', b + 34);
+  const sx = 736, sy = 488, sw = 488, sh = 364;
+  rc.fillStyle = '#f6f5fa'; rc.fillRect(sx, sy, sw, sh);
+  // the chat, small: "sure", and the garden still loading
+  rc.fillStyle = '#e4e1ec'; rc.fillRect(sx, sy, sw, 26);
+  rc.fillStyle = '#e7e4f0'; rc.beginPath(); rc.roundRect(sx + sw - 92, sy + 44, 70, 26, 13); rc.fill();
+  rc.fillStyle = '#24212e'; rc.font = '15px Geist, Helvetica Neue, sans-serif'; rc.fillText('sure', sx + sw - 72, sy + 62);
+  rc.fillStyle = '#ece9f6'; rc.beginPath(); rc.arc(sx + 30, sy + 104, 12, 0, 6.29); rc.fill();
+  rc.save(); rc.beginPath(); rc.roundRect(sx + 52, sy + 92, 300, 169, 10); rc.clip();
+  rc.drawImage(document.getElementById('shotc'), sx + 52, sy + 92, 300, 169); rc.restore();
+  rc.fillStyle = '#8d879c'; rc.font = '12px Geist, Helvetica Neue, sans-serif'; rc.fillText('loading image…', sx + 60, sy + 254);
+  rc.strokeStyle = '#dcd8e6'; rc.lineWidth = 1.5; rc.beginPath(); rc.roundRect(sx + 40, sy + sh - 50, sw - 80, 34, 17); rc.stroke();
+  // the toast
+  const tin = easeOut(clamp((r - 4.0) / 0.5)), clicked = r >= CLICK - ROOM;
+  if (tin > 0) { const tx = sx + sw - 262 + (1 - tin) * 280, ty = sy + 38;
+    rc.save(); rc.beginPath(); rc.rect(sx, sy, sw, sh); rc.clip();
+    rc.fillStyle = '#2b2738'; rc.beginPath(); rc.roundRect(tx, ty, 250, 58, 12); rc.fill();
+    rc.fillStyle = '#ffffff'; rc.font = '15px Geist, Helvetica Neue, sans-serif'; rc.fillText('a newer model is available', tx + 16, ty + 25);
+    rc.fillStyle = clicked ? '#7c5fe0' : '#a78bfa'; rc.beginPath(); rc.roundRect(tx + 16, ty + 33, 70, 18, 9); rc.fill();
+    rc.fillStyle = '#1d1730'; rc.font = '12px Geist, Helvetica Neue, sans-serif'; rc.fillText('update', tx + 31, ty + 46);
+    rc.restore(); }
+  // the cursor drifts, hesitates, and clicks
+  const m = easeInOut(clamp((r - 6.0) / 4.0));
+  const target = [sx + sw - 262 + 50, sy + 38 + 43];
+  const cx = lerp(sx + 180, target[0], m) + Math.sin(r * 2.1) * 18 * (1 - m), cy = lerp(sy + 300, target[1], m) + Math.cos(r * 1.7) * 12 * (1 - m);
+  const cs = clicked && r < CLICK - ROOM + 0.25 ? 0.85 : 1;
+  rc.save(); rc.translate(cx, cy); rc.scale(cs * 1.1, cs * 1.1);
+  rc.beginPath(); rc.moveTo(0, 0); rc.lineTo(0, 22); rc.lineTo(6, 16); rc.lineTo(11, 26); rc.lineTo(15, 24); rc.lineTo(10, 15); rc.lineTo(18, 15); rc.closePath();
+  rc.fillStyle = '#fff'; rc.fill(); rc.strokeStyle = '#111'; rc.lineWidth = 1.6; rc.stroke(); rc.restore();
+  rc.restore();
+  // a hard cut to black right after the click
+  if (r >= CLICK - ROOM + 0.6) { rc.setTransform(1, 0, 0, 1, 0, 0); rc.fillStyle = '#000'; rc.fillRect(0, 0, W, H); }
+}
+
 // ---- the film: title, the chat (scene 1), the descent (scene 2), the creature (scene 3) ----
 const TITLE = 4.6;                                  // title card over black
 const DIVE = 9.0, DESC = 10.2, ABYSS = 18.2;        // chat-relative: push into the text, descent, the deep
@@ -857,6 +947,9 @@ function draw(T) {
   ans.style.visibility = inDeep ? 'visible' : 'hidden';
   if (inDeep) drawAbyss(Math.max(0, t - ABYSS));
   if (t - ABYSS >= HEY) drawScene6(t - ABYSS);
+  const ta = t - ABYSS;
+  $('room').style.display = ta >= ROOM ? '' : 'none';
+  if (ta >= ROOM) drawRoom(ta - ROOM);
 }
 run(draw, TOTAL);
 </script>
