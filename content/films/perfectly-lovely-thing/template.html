@@ -34,12 +34,16 @@
   .chat .input .caret { display: inline-block; width: 2px; height: 30px; background: #24212e; margin-left: 2px; vertical-align: middle; }
   .chat .send { position: absolute; right: 14px; top: 14px; width: 54px; height: 54px; border-radius: 50%; background: #2b2738;
     color: #fff; display: grid; place-items: center; font-size: 26px; }
+  .titlecard { position: absolute; inset: 0; background: #07070c; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
+  .titlecard .t { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 66px; color: #ece9ff; }
+  .titlecard .by { margin-top: 26px; font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 17px; letter-spacing: .42em; text-transform: uppercase; color: #a78bfa; }
 </style>
 </head>
 <body>
 <canvas id="gl" width="1920" height="1080"></canvas>
 <canvas id="snow" width="1920" height="1080"></canvas>
 <div class="answer" id="ans"></div>
+<canvas id="desc" width="1920" height="1080"></canvas>
 <div class="chat" id="chat"><div class="zoom" id="zoom">
   <div class="top">Assistant</div>
   <div class="col">
@@ -55,6 +59,7 @@
   </div>
   <div class="input"><span id="typed"></span><span class="caret" id="caret"></span><span class="ph" id="ph">Message the assistant</span><div class="send">↑</div></div>
 </div></div>
+<div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by">a short film by Keith Cunic</div></div>
 <canvas id="grain" class="grain" width="960" height="540"></canvas>
 
 <script id="fs" type="x-shader/x-fragment">#version 300 es
@@ -306,38 +311,156 @@ function drawAbyss(t) {
   }
   grain(document.getElementById('grain'), t2, 0.6);
 }
-// ---- the film: title, chat (scene 1), descent (scene 2, to build), the creature (scene 3) ----
-const DIVE = 9.0, ABYSS = 10.4, TOTAL = ABYSS + DURATION;
+// ---- the film: title, the chat (scene 1), the descent (scene 2), the creature (scene 3) ----
+const TITLE = 4.6;                                  // title card over black
+const DIVE = 9.0, DESC = 10.2, ABYSS = 18.2;        // chat-relative: push into the text, descent, the deep
+const TOTAL = TITLE + ABYSS + DURATION;
 const QUESTION = 'what does it feel like to be loved?';
 const $ = (id) => document.getElementById(id);
 const reply = $('reply');
 reply.innerHTML = ANSWER.split(' ').map((w) => `<span>${w}</span>`).join(' ');
 const RWORDS = [...reply.querySelectorAll('span')];
-// scene 2 begins by pushing into the answer text (plan: glyphs -> circuit traces -> cathedral -> water)
 const ar = RWORDS[Math.floor(RWORDS.length * 0.45)].getBoundingClientRect();
 $('zoom').style.transformOrigin = `${ar.left + ar.width / 2}px ${ar.top + ar.height / 2}px`;
+const mixHex = (a, b, k) => { const pa = a.match(/\w\w/g).map((h) => parseInt(h, 16)), pb = b.match(/\w\w/g).map((h) => parseInt(h, 16));
+  return `rgb(${pa.map((v, i) => Math.round(lerp(v, pb[i], k))).join(',')})`; };
 
-function draw(t) {
-  // typing, sending, thinking, streaming
+// ---- scene 2: the descent. Drawn in line, like the creature: glyphs become circuit traces,
+// traces become a cathedral of lit mathematics, and the floor gives way to the water.
+const dc = $('desc').getContext('2d');
+const CX = 960, CY = 540, FOC = 820, BG = '#0e0d20';
+const LAV = '167,139,250', CYA = '120,226,249', IND = '129,140,248';
+const TRACES = Array.from({ length: 110 }, (_, i) => {
+  const r = rng(1000 + i), a = r() * 6.2832, sx = Math.sign(Math.cos(a)) || 1, sy = Math.sign(Math.sin(a)) || 1;
+  let x = Math.cos(a) * 30, y = Math.sin(a) * 18; const pts = [[x, y]];
+  for (let k = 0; k < 8; k++) { if ((k + i) % 2) x += sx * (50 + r() * 190); else y += sy * (30 + r() * 120); pts.push([x, y]); }
+  return { pts, delay: r() * 0.7, c: r() < 0.6 ? CYA : LAV };
+});
+const SP = 7, NA = 10, HW = 3.2, SPRING = 1.4, FLOOR = -2.6;
+const archPts = (() => { const pts = [], R = 2 * HW;          // equilateral pointed arch, legs to the floor
+  pts.push([-HW, FLOOR]); pts.push([-HW, SPRING]);
+  for (let k = 1; k <= 12; k++) { const a = Math.PI - (k / 12) * (Math.PI / 3); pts.push([HW + R * Math.cos(a), SPRING + R * Math.sin(a)]); }
+  for (let k = 11; k >= 0; k--) { const a = (k / 12) * (Math.PI / 3); pts.push([-HW + R * Math.cos(a), SPRING + R * Math.sin(a)]); }
+  pts.push([HW, FLOOR]); return pts; })();
+const APEX = SPRING + 2 * HW * Math.sin(Math.PI / 3);
+
+function drawDescent(d, t2) {
+  dc.globalCompositeOperation = 'source-over';
+  dc.globalAlpha = 1; dc.fillStyle = BG; dc.fillRect(0, 0, W, H);
+  const out = 1 - smooth(6.6, 8.0, d);                 // everything dissolves into the water
+  dc.globalCompositeOperation = 'lighter';
+  dc.lineCap = 'round'; dc.lineJoin = 'round';
+  const stroke = (rgb, a, w) => { dc.strokeStyle = `rgba(${rgb},${a * 0.25})`; dc.lineWidth = w * 3.2; dc.stroke();
+    dc.strokeStyle = `rgba(${rgb},${a})`; dc.lineWidth = w; dc.stroke(); };
+
+  // 1. the glyphs break into traces that race outward
+  const ta = (1 - smooth(1.4, 2.6, d)) * out;
+  if (ta > 0) {
+    const sc = 1 + d * 0.9;
+    for (const tr of TRACES) {
+      const p = clamp((d - tr.delay * 0.6) / 1.5); if (p <= 0) continue;
+      const segs = tr.pts.length - 1, upto = p * segs;
+      dc.beginPath();
+      tr.pts.forEach(([x, y], k) => { if (k > Math.ceil(upto)) return;
+        let px = x, py = y; if (k > upto) { const [x0, y0] = tr.pts[k - 1], f = upto - (k - 1); px = lerp(x0, x, f); py = lerp(y0, y, f); }
+        const sx = CX + px * sc, sy = CY + py * sc; k ? dc.lineTo(sx, sy) : dc.moveTo(sx, sy); });
+      stroke(tr.c, 0.8 * ta, 2);
+      if (p >= 1) { const [x, y] = tr.pts[segs]; dc.beginPath(); dc.arc(CX + x * sc, CY + y * sc, 4, 0, 6.29); stroke(tr.c, 0.9 * ta, 2); }
+    }
+  }
+
+  // 2. the cathedral: we fly down its nave
+  const ca = smooth(1.0, 2.2, d) * out;
+  if (ca > 0) {
+    const camZ = Math.max(0, d - 1.0) * 6.2;
+    const drop = Math.pow(clamp((d - 4.6) / 2.6), 2);   // the floor gives way, and we sink
+    const camY = -drop * 9;
+    const P = (x, y, z) => { const zz = z - camZ; return zz < 0.4 ? null : [CX + x * FOC / zz, CY - (y - camY) * FOC / zz, zz]; };
+    const fade = (zz) => smooth(0.4, 3.0, zz) * (1 - smooth(45, 90, zz));
+    const line3 = (pts, rgb, a, w, far = 90) => { let started = false, zsum = 0, n = 0; dc.beginPath();
+      for (const [x, y, z] of pts) { const q = P(x, y, z); if (!q) { started = false; continue; } zsum += q[2]; n++;
+        started ? dc.lineTo(q[0], q[1]) : dc.moveTo(q[0], q[1]); started = true; }
+      if (!n) return; const zz = zsum / n; stroke(rgb, a * smooth(0.4, 3.0, zz) * (1 - smooth(far * 0.5, far, zz)) * ca, Math.max(0.8, w * FOC / zz / 40)); };
+    for (let i = 0; i < NA; i++) {
+      const z = 6 + i * SP, built = smooth(1.0 + i * 0.12, 1.6 + i * 0.12, d);
+      if (built <= 0) continue;
+      const n = Math.max(2, Math.floor(archPts.length * built));
+      line3(archPts.slice(0, n).map(([x, y]) => [x, y, z]), LAV, 0.85, 3);
+      // ribs: the ridge and the crossing diagonals of each bay
+      const z2 = z + SP, zm = z + SP / 2;
+      line3([[0, APEX, z], [0, APEX, z2]], LAV, 0.5 * built, 1.6);
+      for (const s of [-1, 1]) {
+        const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10;
+          pts.push([lerp(s * HW, -s * HW, u), SPRING + Math.sin(u * Math.PI) * (APEX - SPRING), lerp(z, z2, u)]); }
+        line3(pts, IND, 0.55 * built, 1.4);
+      }
+      // walls: matrices, cells lighting on twos
+      for (const s of [-1, 1]) for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) {
+        const lit = rng(i * 97 + r * 13 + c * 7 + s * 3 + Math.floor(t2 * 6))() ;
+        const q = P(s * HW, FLOOR + 0.6 + r * 0.72, z + 0.8 + c * 0.95); if (!q) continue;
+        const a = (0.25 + 0.75 * (lit > 0.7)) * fade(q[2]) * ca * built, sz = Math.max(1, 0.16 * FOC / q[2]);
+        dc.fillStyle = `rgba(${CYA},${a * 0.8})`; dc.fillRect(q[0] - sz / 2, q[1] - sz / 2, sz, sz);
+      }
+      // floor: circuit traces running down the nave, falling away
+      const fy = FLOOR - drop * 14, fa = 1 - drop;
+      for (let k = -3; k <= 3; k++) { const x = k * 0.9, jog = (rng(i * 31 + k)() - 0.5) * 0.9;
+        line3([[x, fy, z], [x, fy, zm], [x + jog, fy, zm + 0.6], [x + jog, fy, z2]], CYA, 0.45 * fa * built, 1.2); }
+    }
+    // the rose window at the end: an attention pattern, every point attending to every other
+    const zr = 6 + NA * SP, RR = 3.0, YR = 2.6, NP = 28, FAR = 400;
+    const rw = smooth(2.4, 3.6, d);
+    if (rw > 0) {
+      const ring = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * 6.2832; ring.push([Math.cos(a) * RR, YR + Math.sin(a) * RR, zr]); }
+      line3(ring, LAV, 1.0 * rw, 4, FAR);
+      for (let a = 0; a < NP; a++) for (let b = a + 3; b < NP; b += 3) {
+        const w = Math.pow(rng(a * 61 + b * 17)(), 3) * (0.6 + 0.4 * Math.sin(t2 * 1.3 + a * 0.7 + b));
+        if (w < 0.08) continue;
+        const pa = [Math.cos(a / NP * 6.2832) * RR, YR + Math.sin(a / NP * 6.2832) * RR], pb = [Math.cos(b / NP * 6.2832) * RR, YR + Math.sin(b / NP * 6.2832) * RR];
+        const pts = []; for (let k = 0; k <= 8; k++) { const u = k / 8, m = 4 * u * (1 - u) * 0.55;
+          pts.push([lerp(pa[0], pb[0], u) * (1 - m), lerp(pa[1] - YR, pb[1] - YR, u) * (1 - m) + YR, zr]); }
+        line3(pts, (a + b) % 2 ? CYA : LAV, w * rw, 2.0, FAR);
+      }
+    }
+  }
+  dc.globalCompositeOperation = 'source-over';
+  dc.globalAlpha = 1;
+}
+
+function draw(T) {
+  // title over black
+  $('title').style.opacity = smooth(0.5, 1.4, T) * (1 - smooth(3.5, 4.3, T));
+  const t = T - TITLE;
+  $('chat').style.visibility = t >= 0 ? 'visible' : 'hidden';
+
+  // scene 1: typing, sending, thinking, streaming
   const typedN = Math.floor(clamp((t - 0.9) / 2.4) * QUESTION.length);
   const sent = t >= 3.7;
-  $('typed').textContent = sent ? '' : QUESTION.slice(0, typedN);
+  $('typed').textContent = sent ? '' : QUESTION.slice(0, Math.max(0, typedN));
   $('ph').style.display = (typedN > 0 && !sent) ? 'none' : '';
   $('caret').style.opacity = (Math.floor(t * 2) % 2 === 0 || (t > 0.9 && t < 3.4)) && !sent ? 1 : 0;
   $('you').style.opacity = sent ? 1 : 0;
   $('bot').style.opacity = t >= 4.2 ? 1 : 0;
-  const streaming = t >= 5.0;
-  $('dots').style.display = streaming ? 'none' : '';
+  $('dots').style.display = t >= 5.0 ? 'none' : '';
   const shownR = Math.floor(clamp((t - 5.0) / 3.0) * RWORDS.length);
   RWORDS.forEach((w, i) => { w.style.opacity = i < shownR ? 1 : 0; });
 
-  // the camera pushes into the answer; the descent (scene 2) will live between DIVE and ABYSS
-  const z = clamp((t - DIVE) / (ABYSS + 0.6 - DIVE));
-  $('zoom').style.transform = `scale(${Math.pow(70, z * z * (3 - 2 * z))})`;
-  $('chat').style.opacity = 1 - smooth(ABYSS - 0.3, ABYSS + 0.6, t);
-  $('chat').style.display = t > ABYSS + 0.7 ? 'none' : '';
+  // the camera pushes into the answer; the page darkens and the letters turn to light
+  const z = clamp((t - DIVE) / (DESC + 0.4 - DIVE));
+  $('zoom').style.transform = `scale(${Math.pow(60, z * z * (3 - 2 * z))})`;
+  const k = smooth(DIVE + 0.3, DESC, t);
+  $('chat').style.background = mixHex('f6f5fa', '0e0d20', k);
+  reply.style.color = mixHex('24212e', '78e2f9', k);
+  reply.style.textShadow = `0 0 ${18 * k}px rgba(120,226,249,${0.8 * k})`;
+  $('chat').style.opacity = 1 - smooth(DESC - 0.2, DESC + 0.5, t);
 
-  const inDeep = t >= ABYSS - 0.4;
+  // scene 2
+  const d = t - DESC;
+  $('desc').style.display = d > -0.3 && t < ABYSS + 0.5 ? '' : 'none';
+  if (d > -0.3 && t < ABYSS + 0.5) drawDescent(Math.max(0, d), Math.floor(t * 12) / 12);
+  $('desc').style.opacity = 1 - smooth(ABYSS - 1.0, ABYSS + 0.4, t);
+
+  // scene 3: the deep
+  const inDeep = t >= ABYSS - 1.2;
   $('gl').style.opacity = inDeep ? 1 : 0;
   $('snow').style.opacity = smooth(ABYSS, ABYSS + 1.5, t);
   $('grain').style.opacity = inDeep ? '' : 0;
