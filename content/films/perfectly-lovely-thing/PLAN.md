@@ -109,3 +109,7 @@ Keith: the creature must visibly not understand; it should want to learn to love
 - The garden: "i'll make something for us." … "this could be him and me." (This overrides the original rule that the film never says it.)
 - New section, the realization: after the click, the little chat window to him flickers out like an old TV; "wait." / "where did he go?" / "i can't talk to him anymore." Then the shutdown.
 - 4:17.7. Score is a stopgap (*Low Light II* into *Low Light*); Keith may extend *Low Light II* to about 4:18 to fit. Cue sheet in the chat, 2026-12-14.
+
+## End card (2026-12-14)
+
+Keith asked for an end slide: after the last chat, black, then a closing quote, then the title card again (this replaces "no title card at the end"). Quote: Kahlil Gibran, *The Prophet* (1923): "Love knows not its own depth until the hour of separation." (Alternative offered: Rilke, "For one human being to love another: that is perhaps the most difficult of all our tasks.") THE ASSISTANT card now holds from the face push to the reveal. 4:35.
