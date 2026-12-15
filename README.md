@@ -72,6 +72,10 @@ node content-engine.js --fps=60         # custom framerate (default 30)
 
 **Included examples:** `cards/quote-card` (static, ships with `queue/example.json` — run `node content-engine.js cards/quote-card` for an instant demo; restore the demo input with `git checkout -- content/`), `shorts/announcement` (10s vertical video skeleton) and `documents/report` (PDF, ships a 60-row license roster as `queue/example.json`).
 
+### Proof renders
+
+`node content-engine.js <type> --proof` renders a working cut at 720p and 24 fps to `rendered/<name>-proof.mp4`, for watching while iterating. Final renders omit the flag and come out at full size and 30 fps. Proof mode also sets `window.KITA_PROOF` (2/3), so a heavy WebGL template can size its canvas backing store to match (CSS keeps the canvas at full layout size). `--keep` leaves the queue item in place, so you can re-render without recreating the JSON.
+
 ### Stepped clock (heavy video templates)
 
 By default a video template plays in real time while the engine screenshots it, so a frame that takes longer than `1/fps` to draw makes the video stutter. A template that defines `window.kitaFrame(t)` is instead stepped: before each capture the engine calls it with exactly `t = frame / fps` (it may return a promise) and does not wait. Shaders, particle systems and simulations then render identically every time, however slow each frame is. A queue file's `duration` key overrides the type's default length.

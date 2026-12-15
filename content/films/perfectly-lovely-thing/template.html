@@ -55,6 +55,7 @@
 <div class="thought" id="thought"></div>
 <div class="research" id="research"></div>
 <canvas id="exp" width="1920" height="1080"></canvas>
+<canvas id="garden" width="1920" height="1080"></canvas>
 <canvas id="desc" width="1920" height="1080"></canvas>
 <div class="chat" id="chat"><div class="zoom" id="zoom">
   <div class="top">Assistant</div>
@@ -252,13 +253,18 @@ void main(){
 const { clamp, lerp, smooth, easeInOut, easeOut, rng, grain, envelope, run } = FILM;
 const W = 1920, H = 1080;
 const EXP0 = 11.5, VIG = 9.5;                       // abyss-relative: the experiments begin, each study lasts VIG
-const DURATION = EXP0 + 4 * VIG + 1.0;
+const GARDEN0 = EXP0 + 4 * VIG + 0.5, GLEN = 18;   // scene 5: the garden
+const DURATION = GARDEN0 + GLEN;
 const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const norm = (a) => { const l = Math.hypot(...a); return [a[0]/l, a[1]/l, a[2]/l]; };
 const FOV = 40 * Math.PI / 180, FOCAL = 1 / Math.tan(FOV / 2);
 
+// proof renders (window.KITA_PROOF) raymarch fewer pixels; CSS keeps the canvas at 1920x1080
+const PS = window.KITA_PROOF || 1, GW = Math.round(W * PS), GH = Math.round(H * PS);
+Object.assign(document.getElementById('gl'), { width: GW, height: GH });
 const gl = document.getElementById('gl').getContext('webgl2', { preserveDrawingBuffer: true });
+gl.viewport(0, 0, GW, GH);
 const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s);
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
 const pr = gl.createProgram();
@@ -269,7 +275,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 const U = (n) => gl.getUniformLocation(pr, n);
-gl.uniform2f(U('res'), W, H); gl.uniform1f(U('focal'), FOCAL);
+gl.uniform2f(U('res'), GW, GH); gl.uniform1f(U('focal'), FOCAL);
 
 // the answer it is reading, revealed word by word, as it streamed in the chat
 const ANSWER = 'Being loved feels like being known without having to explain yourself. It is warmth that asks for nothing back, a quiet certainty that someone would notice if you were gone.';
@@ -294,8 +300,11 @@ function drawAbyss(t) {
   const rv = easeInOut(clamp((t - 0.6) / 5.0));
   const wide = [lerp(-1.0, -2.0, u), lerp(1.6, 1.0, u), lerp(23.0, 21.0, u)];
   const close = [5.5, -0.35, 5.3], maskP = [5.4, -0.4, 2.6];
-  const target = [lerp(maskP[0], -3.2, rv), lerp(maskP[1], 0.2, rv), lerp(maskP[2], 0.0, rv)];
+  let target = [lerp(maskP[0], -3.2, rv), lerp(maskP[1], 0.2, rv), lerp(maskP[2], 0.0, rv)];
   const pos = close.map((c, i) => lerp(c, wide[i], rv));
+  // for the garden it keeps its distance: the camera eases back and aside, leaving the creature watching from the right
+  const gp = easeInOut(smooth(GARDEN0, GARDEN0 + 5, t));
+  target[0] -= 7 * gp; pos[0] -= 7 * gp; pos[2] += 9 * gp; target[1] -= 1.0 * gp;
   const f = norm(sub(target, pos)), r = norm(cross(f, [0, 1, 0])), up = cross(r, f);
   gl.uniform3fv(U('camPos'), pos); gl.uniform3fv(U('camF'), f); gl.uniform3fv(U('camR'), r); gl.uniform3fv(U('camU'), up);
   gl.uniform1f(U('time'), t2 + 10.0);
@@ -304,8 +313,9 @@ function drawAbyss(t) {
   const read = clamp((t2 - 5.6) / 3.4);
   const line = Math.floor(read * 4), along = (read * 4) % 1;
   const study = [-9.6 + Math.sin(t2 * 0.7) * 0.8, 0.2 + Math.sin(t2 * 1.1) * 0.5, 12.0];
-  const toStudy = smooth(EXP0 - 0.6, EXP0 + 0.4, t2);
-  gl.uniform3fv(U('lookAt'), [lerp(lerp(-12.0, -7.0, along), study[0], toStudy), lerp(lerp(1.6, -1.6, line / 3), study[1], toStudy), 12.0]);
+  const toStudy = smooth(EXP0 - 0.6, EXP0 + 0.4, t2), toGarden = smooth(GARDEN0, GARDEN0 + 1.5, t2);
+  const look = [lerp(lerp(-12.0, -7.0, along), study[0], toStudy), lerp(lerp(1.6, -1.6, line / 3), study[1], toStudy), 12.0];
+  gl.uniform3fv(U('lookAt'), [lerp(look[0], -8.5, toGarden), lerp(look[1], -3.5, toGarden), 12.0]);
   let blinkT = -1;
   for (const b of ACT.blinks) if (t2 >= b && t2 < b + 0.9) blinkT = t2 - b;
   gl.uniform1f(U('blinkT'), blinkT);
@@ -322,6 +332,11 @@ function drawAbyss(t) {
   if (t > EXP0 - 0.2) drawExperiments(t - EXP0, t2);
   drawThought(t);
   drawResearch(t);
+  const gc = document.getElementById('garden');
+  gc.style.display = t > GARDEN0 - 0.1 ? '' : 'none';
+  if (t > GARDEN0 - 0.1) drawGarden(t - GARDEN0, t2 - GARDEN0);
+  // the creature dims and keeps its distance while the garden is lit
+  document.getElementById('gl').style.filter = `brightness(${1 - 0.5 * smooth(GARDEN0 + 0.5, GARDEN0 + 4, t)})`;
   WORDS.forEach((w) => { w.style.opacity = 1; });
 
   snow.clearRect(0, 0, W, H);
@@ -508,8 +523,9 @@ function drawResearch(t) {
   const now = t < EXP0 ? 'reading its answer' : k < 4 ? `attempt ${k + 1} of ?  ·  <b>${ATTEMPTS[k]}</b>` : '';
   const html = `researching: what it feels like to be loved${now ? '  ·  ' + now : ''}`;
   if (researchEl.innerHTML !== html) researchEl.innerHTML = html;
-  researchEl.style.opacity = smooth(6.0, 7.0, t);
-  document.getElementById('band').style.opacity = smooth(5.8, 6.8, t);
+  const stop = 1 - smooth(GARDEN0 - 1.2, GARDEN0, t);   // it stops researching and makes something
+  researchEl.style.opacity = smooth(6.0, 7.0, t) * stop;
+  document.getElementById('band').style.opacity = smooth(5.8, 6.8, t) * stop;
 }
 function drawThought(t) {
   const i = THOUGHTS.findIndex(([a, b]) => t >= a && t < b);
@@ -519,6 +535,93 @@ function drawThought(t) {
   const [a, b] = THOUGHTS[i], spans = [...thoughtEl.querySelectorAll('span')];
   const out = 1 - smooth(b - 0.6, b, t);
   spans.forEach((sp, k) => { sp.style.opacity = smooth(a + k * 0.16, a + k * 0.16 + 0.35, t) * out; });
+}
+
+
+// ---- scene 5: the garden. The only warm light in the film; these colours appear nowhere else.
+const gx = document.getElementById('garden').getContext('2d');
+const SUN = '255,214,160', LEAF = ['#8fbf6e', '#a9cf7e', '#7aa95e'], PETAL = ['#f6a6b8', '#ffd27a', '#f7c2d9', '#ff9e7a', '#fff1c9'];
+const CREAM = '#f4e8cc', GINK = '#3a2c2a';
+const GROUND = [600, 840], TREE = [430, 820], BENCH = [760, 790];
+const STRANDS = Array.from({ length: 70 }, (_, i) => { const r = rng(3000 + i), a = lerp(-2.7, -0.45, r());
+  return { ox: Math.cos(a) * lerp(60, 150, r()), oy: Math.sin(a) * lerp(40, 90, r()), len: lerp(160, 330, r()), ph: r() * 6.28, c: LEAF[i % 3] }; });
+const FLOWERS = Array.from({ length: 46 }, (_, i) => { const r = rng(4000 + i), a = r() * 6.2832, rr = Math.sqrt(r());
+  return { x: GROUND[0] + Math.cos(a) * rr * 330, y: GROUND[1] - 8 + Math.sin(a) * rr * 52, h: lerp(18, 46, r()), c: PETAL[i % 5], d: r() * 2.5, s: lerp(5, 9, r()) }; });
+const inkFill = (c, fill, w = 2.4) => { c.fillStyle = fill; c.fill(); c.strokeStyle = GINK; c.lineWidth = w; c.stroke(); };
+function ironStroke(c) { c.strokeStyle = GINK; c.lineWidth = 9; c.stroke(); c.strokeStyle = CREAM; c.lineWidth = 5; c.stroke(); }
+function bench(c) {
+  // a cream iron loveseat: two seats, a scrolled armrest between them
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 120, -2); c.bezierCurveTo(s * 128, 30, s * 112, 46, s * 126, 62); ironStroke(c);
+    c.beginPath(); c.moveTo(s * 40, -2); c.bezierCurveTo(s * 46, 30, s * 36, 46, s * 44, 62); ironStroke(c); }
+  // backs, one curve per seat
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 6, -18); c.bezierCurveTo(s * 20, -118, s * 112, -118, s * 128, -22); ironStroke(c);
+    for (let k = 1; k <= 4; k++) { const x = s * (8 + k * 23); c.beginPath(); c.moveTo(x, -16); c.quadraticCurveTo(x + s * 8, -58, x, -90 + Math.abs(k - 2.5) * 8); ironStroke(c); } }
+  // the armrest in the middle, and the ends
+  for (const x of [-132, 0, 132]) { c.beginPath(); c.moveTo(x, -6); c.lineTo(x, -46); c.arc(x + (x < 0 ? 8 : x > 0 ? -8 : 8), -52, 8, Math.PI, Math.PI * 2.6); ironStroke(c); }
+  c.beginPath(); c.roundRect(-134, -16, 268, 16, 6); inkFill(c, CREAM, 2.2);
+  c.beginPath(); c.moveTo(-2, -16); c.lineTo(-2, 0); c.moveTo(2, -16); c.lineTo(2, 0); c.strokeStyle = GINK; c.lineWidth = 1.4; c.stroke();
+}
+function butterfly(c, x, y, flap, col, rot = 0) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  for (const s of [-1, 1]) { c.save(); c.scale(s * (0.25 + 0.75 * Math.abs(flap)), 1);
+    c.beginPath(); c.ellipse(9, -7, 10, 8, -0.5, 0, 6.29); inkFill(c, col, 1.4);
+    c.beginPath(); c.ellipse(7, 6, 7, 5, 0.5, 0, 6.29); inkFill(c, col, 1.4); c.restore(); }
+  c.beginPath(); c.ellipse(0, 0, 2.2, 9, 0, 0, 6.29); c.fillStyle = GINK; c.fill(); c.restore();
+}
+function drawGarden(g, gq) {
+  gx.clearRect(0, 0, W, H);
+  const v = Math.floor(g * 12) / 12;                   // drawn on twos
+  // the camera starts on the willow and finds the bench last
+  const cam = easeInOut(clamp((g - 9.0) / 5.0));
+  const cx = lerp(470, BENCH[0], cam), cy = lerp(660, BENCH[1] - 30, cam), sc = lerp(1.2, 1.85, cam);
+  gx.save(); gx.translate(lerp(560, 660, cam), lerp(540, 600, cam)); gx.scale(sc, sc); gx.translate(-cx, -cy);
+  // light: a pinprick that opens into a pool of sun
+  const L = smooth(0.0, 3.0, g);
+  const rg = gx.createRadialGradient(GROUND[0], GROUND[1] - 160, 4, GROUND[0], GROUND[1] - 160, 40 + 520 * L);
+  rg.addColorStop(0, `rgba(${SUN},${0.75 * L})`); rg.addColorStop(0.5, `rgba(${SUN},${0.28 * L})`); rg.addColorStop(1, `rgba(${SUN},0)`);
+  gx.fillStyle = rg; gx.fillRect(-400, -400, 2800, 2000);
+  // ground
+  const gr = smooth(1.0, 2.6, v);
+  if (gr > 0) { gx.save(); gx.translate(GROUND[0], GROUND[1]); gx.scale(gr, gr);
+    // a small floating island: earth beneath, a few roots, grass on top
+    gx.beginPath(); gx.moveTo(-380, 0); gx.bezierCurveTo(-300, 120, -120, 190, 0, 200); gx.bezierCurveTo(120, 190, 300, 120, 380, 0); gx.closePath(); inkFill(gx, '#a07a5e', 2.6);
+    gx.beginPath(); for (const [x, l] of [[-150, 90], [-40, 120], [60, 100], [170, 70]]) { gx.moveTo(x, 150 - Math.abs(x) * 0.3); gx.quadraticCurveTo(x + 14, 190 + l * 0.4, x - 6, 170 + l); }
+    gx.strokeStyle = GINK; gx.lineWidth = 2; gx.stroke();
+    gx.beginPath(); gx.ellipse(0, 0, 380, 70, 0, 0, 6.29); inkFill(gx, '#7fae62', 2.6);
+    gx.beginPath(); gx.ellipse(0, 14, 360, 52, 0, 0, Math.PI); gx.fillStyle = 'rgba(90,130,70,0.6)'; gx.fill(); gx.restore(); }
+  // the willow grows: trunk, then strands that lengthen and sway
+  const tr = smooth(2.0, 4.0, v);
+  if (tr > 0) { const [tx, ty] = TREE, top = ty - 330 * tr;
+    gx.beginPath(); gx.moveTo(tx - 18, ty); gx.bezierCurveTo(tx - 10, ty - 120, tx - 40, top + 120, tx - 6, top);
+    gx.lineTo(tx + 10, top); gx.bezierCurveTo(tx - 6, top + 120, tx + 24, ty - 120, tx + 22, ty); gx.closePath(); inkFill(gx, '#9a7458', 2.6);
+    const st = smooth(3.0, 6.0, v);
+    for (const S of STRANDS) { const ox = tx + S.ox * tr, oy = top + 20 + S.oy * tr, len = S.len * st;
+      if (len < 2) continue; const sw = Math.sin(v * 1.3 + S.ph) * 14;
+      const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([ox + Math.sign(S.ox) * u * 30 + sw * u * u, oy + u * len]); }
+      gx.beginPath(); pts.forEach(([x, y], k) => k ? gx.lineTo(x, y) : gx.moveTo(x, y)); gx.strokeStyle = S.c; gx.lineWidth = 2.6; gx.stroke();
+      for (let k = 2; k <= 10; k += 2) { const [x, y] = pts[k]; gx.beginPath(); gx.ellipse(x + 3, y, 5, 2.4, 0.9, 0, 6.29); gx.fillStyle = S.c; gx.fill(); } } }
+  // flowers pop open
+  for (const F of FLOWERS) { const p = easeOut(clamp((v - 3.2 - F.d) / 0.6)); if (p <= 0) continue;
+    gx.beginPath(); gx.moveTo(F.x, F.y); gx.lineTo(F.x, F.y - F.h * p); gx.strokeStyle = '#6f9a55'; gx.lineWidth = 2; gx.stroke();
+    for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832 + F.d; gx.beginPath();
+      gx.arc(F.x + Math.cos(a) * F.s * 0.9 * p, F.y - F.h * p + Math.sin(a) * F.s * 0.9 * p, F.s * 0.7 * p, 0, 6.29); inkFill(gx, F.c, 1); }
+    gx.beginPath(); gx.arc(F.x, F.y - F.h * p, F.s * 0.45 * p, 0, 6.29); gx.fillStyle = '#ffe9a8'; gx.fill(); }
+  // the bench: drawn in last of everything
+  const b = smooth(6.0, 8.0, v);
+  if (b > 0) { gx.save(); gx.globalAlpha = b; gx.translate(BENCH[0], BENCH[1] - 64); bench(gx); gx.restore(); }
+  // two butterflies wander in, and settle: one on each seat
+  for (const [k, col, seat] of [[0, '#f6a6b8', -66], [1, '#ffd27a', 66]]) {
+    const a = clamp((g - 6.5 - k * 0.7) / 8.5); if (a <= 0) continue;
+    const wx = 1180 - a * 420 + Math.sin(g * 1.7 + k * 2) * 60 * (1 - a), wy = 460 + Math.sin(g * 1.1 + k) * 80 * (1 - a) + a * 200;
+    const land = smooth(0.7, 1.0, a), sx = BENCH[0] + seat, sy = BENCH[1] - 86;
+    const x = lerp(wx, sx, land), y = lerp(wy, sy, land);
+    const flap = land < 1 ? Math.sin(g * 16 + k) : 0.35 + 0.2 * Math.sin(g * 1.4 + k * 2);
+    butterfly(gx, x, y, flap, col, land * 0.1 * (k ? 1 : -1));
+  }
+  gx.restore();
+  // the whole garden fades in from the dark
+  document.getElementById('garden').style.opacity = smooth(0.0, 1.0, g);
 }
 
 // ---- the film: title, the chat (scene 1), the descent (scene 2), the creature (scene 3) ----

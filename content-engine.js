@@ -8,6 +8,8 @@
  *   node content-engine.js shorts/announcement    # Process specific content type
  *   node content-engine.js --headed               # Debug with visible browser
  *   node content-engine.js --fps=60               # Custom FPS (default: 30)
+ *   node content-engine.js --proof                # 720p, 24 fps working cut (-proof.mp4); final renders omit it
+ *   node content-engine.js --keep                 # leave the queue item in place after rendering
  *
  * Workflow:
  *   1. Register your content type in CONTENT_TYPES below
@@ -33,7 +35,12 @@ const __dirname = path.dirname(__filename);
 // Parse flags
 const HEADED = process.argv.includes('--headed');
 const FPS_ARG = process.argv.find(a => a.startsWith('--fps='));
-const FPS = FPS_ARG ? parseInt(FPS_ARG.split('=')[1], 10) : 30;
+// --proof: a fast working cut. Captures at 2/3 scale (1920x1080 -> 1280x720) and 24 fps, and
+// exposes window.KITA_PROOF = 2/3 so heavy templates can shrink their GPU canvases to match.
+const PROOF = process.argv.includes('--proof');
+const KEEP = process.argv.includes('--keep');
+const PROOF_SCALE = 2 / 3;
+const FPS = FPS_ARG ? parseInt(FPS_ARG.split('=')[1], 10) : PROOF ? 24 : 30;
 const CRF = 18;
 const CONTENT_DIR = path.resolve(process.env.KITA_BRAND_CONTENT_DIR || path.join(__dirname, 'content'));
 
@@ -62,7 +69,7 @@ const CONTENT_TYPES = {
   'films/babel':     { width: 1920, height: 1080, duration: 22, format: 'mp4' },
   'films/crown':     { width: 1920, height: 1080, duration: 20, format: 'mp4' },
   'films/eclipse':   { width: 1920, height: 1080, duration: 20, format: 'mp4' },
-  'films/perfectly-lovely-thing': { width: 1920, height: 1080, duration: 74, format: 'mp4' },
+  'films/perfectly-lovely-thing': { width: 1920, height: 1080, duration: 91, format: 'mp4' },
   'shorts/teaser': {
     width: 1080,
     height: 1920,
@@ -120,7 +127,7 @@ async function renderStatic(page, outputPath, width, height) {
  * Render animated video (MP4) using frame-by-frame capture
  */
 async function renderVideo(page, outputPath, width, height, duration) {
-  const totalFrames = FPS * duration;
+  const totalFrames = Math.round(FPS * duration);
   const frameInterval = 1000 / FPS;
 
   const ffmpeg = spawn('ffmpeg', [
@@ -349,7 +356,7 @@ async function processItem(browser, contentType, config, queueFile) {
   const queuePath = path.resolve(contentDir, 'queue', queueFile);
   const baseName = path.basename(queueFile, '.json');
   const outputExt = format === 'mp4' || format === 'pdf' ? format : 'png';
-  const outputPath = path.resolve(contentDir, 'rendered', `${baseName}.${outputExt}`);
+  const outputPath = path.resolve(contentDir, 'rendered', `${baseName}${PROOF ? '-proof' : ''}.${outputExt}`);
 
   // Load template and data
   if (!fs.existsSync(templatePath)) {
@@ -378,8 +385,9 @@ async function processItem(browser, contentType, config, queueFile) {
   console.log(`   Data: ${JSON.stringify(data).slice(0, 60)}...`);
 
   try {
-    const context = await browser.newContext({ viewport: { width, height } });
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: PROOF ? PROOF_SCALE : 1 });
     const page = await context.newPage();
+    if (PROOF) await page.addInitScript((s) => { window.KITA_PROOF = s; }, PROOF_SCALE);
 
     await page.goto(`file://${tempHtmlPath}`);
     await page.waitForTimeout(500); // Wait for fonts
@@ -398,7 +406,7 @@ async function processItem(browser, contentType, config, queueFile) {
 
     // Clean up temp file and move queue item
     fs.unlinkSync(tempHtmlPath);
-    fs.unlinkSync(queuePath);
+    if (!KEEP) fs.unlinkSync(queuePath);
 
     return true;
   } catch (err) {
