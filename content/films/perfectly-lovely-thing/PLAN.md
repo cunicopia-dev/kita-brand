@@ -25,6 +25,10 @@ The worlds should read differently at a glance, and the colour carries the story
 
 The garden's colours should appear nowhere else until the garden exists. That's how the audience feels it was made.
 
+## Tone
+
+A gentle thought piece, not horror. Viewers come in cold, so the film makes plain that the creature is the AI behind a chat window, and it does that without upsetting anyone. The creature is a shy, endearing giant, drawn rather than rendered (ink lines, flat gouache tones, animated on twos), with a few expressive eyes that act together and round pupils.
+
 ## Scenes
 
 | # | Time | Scene | What we see | How it's made |
