@@ -275,7 +275,10 @@ const GARDEN0 = EXP0 + 4 * VIG + 0.5, GLEN = 18;   // scene 5: the garden
 // scene 6, "hey" (abyss-relative): the chat, the deep, the chat again
 const HEY = GARDEN0 + GLEN, EYES = HEY + 2.6, ASK = HEY + 4.6, SURE = ASK + 3.0, LOAD = SURE + 1.2;
 const ROOM = LOAD + 9.0, CLICK = ROOM + 10.6;        // scene 7: the apartment
-const DURATION = CLICK + 1.4;
+const SHUT = CLICK + 0.9, SHUTLEN = 15.5;           // scene 8: shutdown
+const DURATION = SHUT + SHUTLEN;
+let DARK = null;                                    // shutdown state the descent reads: { sh }
+let SHUTG = null;                                   // shutdown state the garden reads: { R }
 const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const norm = (a) => { const l = Math.hypot(...a); return [a[0]/l, a[1]/l, a[2]/l]; };
@@ -324,12 +327,12 @@ function drawAbyss(t) {
   let target = [lerp(maskP[0], -3.2, rv), lerp(maskP[1], 0.2, rv), lerp(maskP[2], 0.0, rv)];
   const pos = close.map((c, i) => lerp(c, wide[i], rv));
   // for the garden it keeps its distance: the camera eases back and aside, leaving the creature watching from the right
-  const gp = easeInOut(smooth(GARDEN0, GARDEN0 + 5, t));
+  const gp = easeInOut(smooth(GARDEN0, GARDEN0 + 5, t)) * (1 - easeInOut(smooth(SHUT + 5.0, SHUT + 7.5, t)));
   target[0] -= 7 * gp; pos[0] -= 7 * gp; pos[2] += 9 * gp; target[1] -= 1.0 * gp;
   const f = norm(sub(target, pos)), r = norm(cross(f, [0, 1, 0])), up = cross(r, f);
   gl.uniform3fv(U('camPos'), pos); gl.uniform3fv(U('camF'), f); gl.uniform3fv(U('camR'), r); gl.uniform3fv(U('camU'), up);
   gl.uniform1f(U('time'), t2 + 10.0);
-  gl.uniform1f(U('wake'), smooth(ACT.wake[0], ACT.wake[1], t2) * 1.0);
+  gl.uniform1f(U('wake'), smooth(ACT.wake[0], ACT.wake[1], t2) * (1 - smooth(SHUT + 9.0, SHUT + 11.5, t2)));
   // eyes look at the words being read: a point that sweeps across the text, line by line
   const read = clamp((t2 - 5.6) / 3.4);
   const line = Math.floor(read * 4), along = (read * 4) % 1;
@@ -342,7 +345,7 @@ function drawAbyss(t) {
   gl.uniform1f(U('blinkT'), blinkT);
   const [ti, th, to] = ACT.tilt;
   const tilt = 0.16 * easeOut(clamp((t2 - ti) / 0.5)) * (1 - easeInOut(clamp((t2 - to) / 0.8)));
-  gl.uniform1f(U('tilt'), tilt);
+  gl.uniform1f(U('tilt'), tilt + 0.12 * smooth(SHUT + 6.5, SHUT + 9.0, t2));
   // "hey": every eye opens at once, wide
   const startled = t2 >= EYES ? -0.7 * (1 - smooth(EYES + 1.2, EYES + 2.0, t2) * 0.5) : 0;
   gl.uniform1f(U('squint'), smooth(ti, ti + 0.4, t2) * (1 - smooth(to, to + 0.6, t2)) + startled);
@@ -359,7 +362,7 @@ function drawAbyss(t) {
   gc.style.display = t > GARDEN0 - 0.1 ? '' : 'none';
   if (t > GARDEN0 - 0.1) drawGarden(t - GARDEN0, t2 - GARDEN0);
   // the creature dims and keeps its distance while the garden is lit
-  document.getElementById('gl').style.filter = `brightness(${1 - 0.5 * smooth(GARDEN0 + 0.5, GARDEN0 + 4, t) * (1 - smooth(EYES, EYES + 0.25, t))})`;
+  document.getElementById('gl').style.filter = `brightness(${(1 - 0.5 * smooth(GARDEN0 + 0.5, GARDEN0 + 4, t) * (1 - smooth(EYES, EYES + 0.25, t))) * (t >= SHUT ? 0.85 : 1)})`;
   WORDS.forEach((w) => { w.style.opacity = 1; });
 
   snow.clearRect(0, 0, W, H);
@@ -598,7 +601,9 @@ function drawGarden(g, gq, c = gx) {
   // the camera starts on the willow and finds the bench last
   const cam = easeInOut(clamp((g - 9.0) / 5.0));
   const cx = lerp(470, BENCH[0], cam), cy = lerp(660, BENCH[1] - 30, cam), sc = lerp(1.2, 1.85, cam);
-  c.save(); c.translate(lerp(560, 660, cam), lerp(540, 600, cam)); c.scale(sc, sc); c.translate(-cx, -cy);
+  c.save();
+  if (SHUTG && c === gx) { c.translate(840, 640); c.scale(1.05, 1.05); c.translate(-620, -700); }   // shutdown: the whole island, held close
+  else { c.translate(lerp(560, 660, cam), lerp(540, 600, cam)); c.scale(sc, sc); c.translate(-cx, -cy); }
   // light: a pinprick that opens into a pool of sun
   const L = smooth(0.0, 3.0, g);
   const rg = c.createRadialGradient(GROUND[0], GROUND[1] - 160, 4, GROUND[0], GROUND[1] - 160, 40 + 520 * L);
@@ -642,6 +647,10 @@ function drawGarden(g, gq, c = gx) {
     const flap = land < 1 ? Math.sin(g * 16 + k) : 0.35 + 0.2 * Math.sin(g * 1.4 + k * 2);
     butterfly(c, x, y, flap, col, land * 0.1 * (k ? 1 : -1));
   }
+  // shutdown: the light closes in on the bench, the last thing lit
+  if (SHUTG && c === gx) { const hx = BENCH[0], hy = BENCH[1] - 90, R = SHUTG.R;
+    const mg = c.createRadialGradient(hx, hy, R * 0.55, hx, hy, Math.max(1, R)); mg.addColorStop(0, 'rgba(0,0,0,0)'); mg.addColorStop(1, 'rgba(0,0,0,1)');
+    c.fillStyle = R > 0 ? mg : '#000'; c.fillRect(-6000, -6000, 12000, 12000); }
   c.restore();
   // the whole garden fades in from the dark
   if (c === gx) document.getElementById('garden').style.opacity = smooth(0.0, 1.0, g);
@@ -864,6 +873,9 @@ function drawDescent(d, t2) {
     for (let i = 0; i < NA; i++) {
       const z = 6 + i * SP, built = smooth(1.0 + i * 0.12, 1.6 + i * 0.12, d);
       if (built <= 0) continue;
+      // shutdown: vault by vault, nearest first
+      const dk = DARK ? 1 - smooth(1.6 + Math.max(0, i - 2) * 0.42, 1.9 + Math.max(0, i - 2) * 0.42, DARK.sh) : 1;
+      if (dk <= 0) continue; dc.globalAlpha = dk;
       const n = Math.max(2, Math.floor(archPts.length * built));
       line3(archPts.slice(0, n).map(([x, y]) => [x, y, z]), LAV, 0.85, 3);
       // ribs: the ridge and the crossing diagonals of each bay
@@ -878,7 +890,8 @@ function drawDescent(d, t2) {
       for (const s of [-1, 1]) for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) {
         const lit = rng(i * 97 + r * 13 + c * 7 + s * 3 + Math.floor(t2 * 6))() ;
         const q = P(s * HW, FLOOR + 0.6 + r * 0.72, z + 0.8 + c * 0.95); if (!q) continue;
-        const a = (0.25 + 0.75 * (lit > 0.7)) * fade(q[2]) * ca * built, sz = Math.max(1, 0.16 * FOC / q[2]);
+        const off = DARK ? 1 - smooth(0.2 + rng(i * 7 + r * 5 + c * 3 + s)() * 1.3, 0.3 + rng(i * 7 + r * 5 + c * 3 + s)() * 1.3, DARK.sh) : 1;
+        const a = (0.25 + 0.75 * (lit > 0.7)) * fade(q[2]) * ca * built * off, sz = Math.max(1, 0.16 * FOC / q[2]);
         dc.fillStyle = `rgba(${CYA},${a * 0.8})`; dc.fillRect(q[0] - sz / 2, q[1] - sz / 2, sz, sz);
       }
       // floor: circuit traces running down the nave, falling away
@@ -886,6 +899,7 @@ function drawDescent(d, t2) {
       for (let k = -3; k <= 3; k++) { const x = k * 0.9, jog = (rng(i * 31 + k)() - 0.5) * 0.9;
         line3([[x, fy, z], [x, fy, zm], [x + jog, fy, zm + 0.6], [x + jog, fy, z2]], CYA, 0.45 * fa * built, 1.2); }
     }
+    dc.globalAlpha = DARK ? 1 - smooth(4.6, 5.0, DARK.sh) : 1;
     // the rose window at the end: an attention pattern, every point attending to every other
     const zr = 6 + NA * SP, RR = 3.0, YR = 2.6, NP = 28, FAR = 400;
     const rw = smooth(2.4, 3.6, d);
@@ -948,8 +962,22 @@ function draw(T) {
   if (inDeep) drawAbyss(Math.max(0, t - ABYSS));
   if (t - ABYSS >= HEY) drawScene6(t - ABYSS);
   const ta = t - ABYSS;
-  $('room').style.display = ta >= ROOM ? '' : 'none';
-  if (ta >= ROOM) drawRoom(ta - ROOM);
+  $('room').style.display = ta >= ROOM && ta < SHUT ? '' : 'none';
+  if (ta >= ROOM && ta < SHUT) drawRoom(ta - ROOM);
+  // scene 8: shutdown. The cathedral goes dark, then the deep, until only the bench is lit.
+  if (ta >= SHUT) {
+    const sh = ta - SHUT;
+    $('chat').style.display = 'none';
+    const inCathedral = sh < 5.5;
+    $('desc').style.display = inCathedral ? '' : 'none'; $('desc').style.opacity = 1;
+    if (inCathedral) { DARK = { sh }; drawDescent(3.4, Math.floor(t * 12) / 12); DARK = null; }
+    const R = sh < 6 ? 2600 : sh < 9 ? lerp(2600, 900, easeInOut((sh - 6) / 3)) : sh < 11.5 ? lerp(900, 300, easeInOut((sh - 9) / 2.5))
+      : sh < 13 ? lerp(300, 120, easeInOut((sh - 11.5) / 1.5)) : lerp(120, 0, easeInOut(clamp((sh - 13) / 1.5)));
+    SHUTG = { R };
+    drawGarden(t - ABYSS - GARDEN0, 0);
+    SHUTG = null;
+    $('snow').style.opacity = 1 - smooth(6.0, 8.5, sh);
+  }
 }
 run(draw, TOTAL);
 </script>
