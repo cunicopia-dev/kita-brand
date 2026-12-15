@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<!-- content/films/perfectly-lovely-thing/template.html — A Perfectly Lovely Thing.
+     Currently: the creature study (abyss world). The creature is a raymarched SDF mass with
+     domain-warped folds and tendrils; its eyes are an animated 3D cellular pattern shaded on
+     the surface, each with its own blink and gaze toward the text. A small porcelain mask
+     hangs in front on a stalk, like a lure. The answer text glows in the water and lights it. -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../_shared/film.css">
+<script src="../../_shared/film.js"></script>
+<style>
+  .answer { position: absolute; left: 50%; top: 66%; transform: translate(-50%, -50%); width: 760px; text-align: center;
+    font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 21px; line-height: 1.55; color: #d4f6fb;
+    text-shadow: 0 0 14px rgba(103,232,249,0.55), 0 0 40px rgba(103,232,249,0.25); filter: blur(0.3px); opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+<canvas id="snow" width="1920" height="1080"></canvas>
+<div class="answer" id="ans">Being loved feels like being known without having to explain yourself. It is warmth that asks for nothing back, a quiet certainty that someone would notice if you were gone.</div>
+<div class="vignette"></div>
+<canvas id="grain" class="grain" width="960" height="540"></canvas>
+
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec2 res;
+uniform vec3 camPos, camF, camR, camU, textPos, maskPos;
+uniform float focal, time, textLight, wake;
+
+float h1(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+vec3 h3(vec3 p){ return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)), dot(p,vec3(269.5,183.3,246.1)), dot(p,vec3(113.5,271.9,124.6))))*43758.5453); }
+float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x), mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x), mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y), f.z); }
+float fbm(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<4;i++){ s+=a*noise(p); p=p*2.03+vec3(3.1,1.7,9.2); a*=0.5; } return s; }
+float smin(float a, float b, float k){ float h=clamp(0.5+0.5*(b-a)/k,0.0,1.0); return mix(b,a,h)-k*h*(1.0-h); }
+float capsule(vec3 p, vec3 a, vec3 b, float ra, float rb){ vec3 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0); return length(pa-ba*h)-mix(ra,rb,h); }
+
+// the body: lobes that slowly slide over each other, folded by a flowing domain warp
+float body(vec3 p){
+  vec3 q = p + 1.4*vec3(fbm(p*0.22 + vec3(0,0,time*0.05)), fbm(p*0.22 + vec3(5.2,time*0.04,1.3)), fbm(p*0.22 + vec3(2.1,7.7,time*0.03))) - 0.7;
+  float d = length(q*vec3(1.0,0.82,1.0)) - 5.2;
+  for (int i = 0; i < 7; i++) {
+    float fi = float(i);
+    vec3 c = vec3(sin(fi*2.4 + time*0.06)*3.6, cos(fi*1.7 + time*0.05)*2.4 + 0.6, sin(fi*1.1 + 1.0)*2.6 - 0.5);
+    d = smin(d, length(q - c) - (2.1 + 0.6*sin(fi*3.3)), 1.6);
+  }
+  d += (fbm(q*0.9) - 0.5) * 0.9;              // folds
+  d += (noise(q*3.1) - 0.5) * 0.12;           // wet texture
+  return d;
+}
+float tendrils(vec3 p){
+  float d = 1e9;
+  for (int i = 0; i < 9; i++) {
+    float fi = float(i), a = fi*0.698 + 0.3;
+    vec3 base = vec3(cos(a)*3.8, -3.2, sin(a)*3.0);
+    vec3 prev = base;
+    for (int j = 1; j <= 4; j++) {
+      float fj = float(j);
+      vec3 nxt = base + vec3(cos(a)*fj*1.6 + sin(time*0.3 + fi + fj)*0.9, -fj*2.6, sin(a)*fj*1.2 + cos(time*0.25 + fi*1.7 + fj)*0.9);
+      d = min(d, capsule(p, prev, nxt, 0.75 - fj*0.14, 0.75 - (fj+1.0)*0.14));
+      prev = nxt;
+    }
+  }
+  return d;
+}
+// the lure: a thin stalk from the body to a small smiling mask
+float maskSDF(vec3 p){ vec3 q = (p - maskPos) / vec3(0.19, 0.24, 0.08); return (length(q) - 1.0) * 0.08; }
+float stalk(vec3 p){
+  vec3 a = vec3(0.6, 3.8, 3.2), m = maskPos + vec3(0.0, 0.23, -0.02);
+  vec3 c = mix(a, m, 0.5) + vec3(0.0, 1.4, 0.0);
+  float d = capsule(p, a, c, 0.12, 0.045);
+  return min(d, capsule(p, c, m, 0.045, 0.02));
+}
+// the wheels: tilted rings around the body, turning slowly
+mat3 rotX(float a){ float c=cos(a), s=sin(a); return mat3(1,0,0, 0,c,s, 0,-s,c); }
+mat3 rotY(float a){ float c=cos(a), s=sin(a); return mat3(c,0,-s, 0,1,0, s,0,c); }
+vec3 ringSpace(vec3 p, int k){
+  vec3 q = p - vec3(0.0, 0.8, 0.0);
+  if (k == 0) return rotY(time*0.035) * rotX(1.25) * q;
+  return rotY(-time*0.025 + 1.3) * rotX(1.9) * rotY(0.7) * q;
+}
+float ring(vec3 p, int k){
+  vec3 q = ringSpace(p, k);
+  float R = k == 0 ? 10.5 : 13.0;
+  vec2 tq = vec2(length(q.xz) - R, q.y);
+  return length(tq * vec2(1.0, 0.45)) - 0.32;
+}
+// a few great eyes: real eyeballs pushing out of the flesh
+const int NBIG = 5;
+vec4 bigEye(int i){
+  if (i == 0) return vec4(-2.9, 2.9, 4.1, 1.25);
+  if (i == 1) return vec4( 3.2, -0.4, 4.3, 1.05);
+  if (i == 2) return vec4(-1.3, -2.4, 4.9, 0.85);
+  if (i == 3) return vec4( 2.4, 3.6, 3.4, 0.75);
+  return vec4(-4.3, 0.2, 2.9, 0.95);
+}
+float bigEyes(vec3 p, out int which){
+  float d = 1e9; which = 0;
+  for (int i = 0; i < NBIG; i++){ vec4 e = bigEye(i); float k = length(p - e.xyz) - e.w; if (k < d) { d = k; which = i; } }
+  return d;
+}
+float map(vec3 p, out int id){
+  float b = smin(body(p), tendrils(p), 1.2);
+  float rg = min(ring(p, 0), ring(p, 1));
+  float s = stalk(p), m = maskSDF(p);
+  id = 0;
+  float d = smin(b, s, 0.3);
+  if (m < d) { id = 1; d = m; }
+  int w; float be = bigEyes(p, w);
+  // a puffy lid of flesh around each great eye
+  d = smin(d, be + 0.08, 0.9);
+  if (be < d + 0.02) { id = 3; d = min(d, be); }
+  if (rg < d) { id = 2; d = rg; }
+  return d;
+}
+float mapd(vec3 p){ int id; return map(p, id); }
+vec3 normal(vec3 p){ vec2 e=vec2(0.01,0); return normalize(vec3(mapd(p+e.xyy)-mapd(p-e.xyy), mapd(p+e.yxy)-mapd(p-e.yxy), mapd(p+e.yyx)-mapd(p-e.yyx))); }
+
+// eyes: cells on a sphere-like parameterization around the body's centre, so each eye stays a
+// clean ellipse on the surface. Two layers: a dense field of small eyes and a sparse few huge ones.
+// Returns (eyeMask, iris, pupil, bulge) and the bump direction for the wet highlight.
+vec4 eyeLayer(vec3 p, vec3 n, float cellsU, float cellsV, float seed, float sizeMin, float sizeVar, out vec3 bump, out vec3 irisCol){
+  vec3 d = normalize(p - vec3(0.0, 0.8, 0.0));
+  vec2 uv = vec2(atan(d.z, d.x) / 6.2832 + 0.5, acos(clamp(d.y, -1.0, 1.0)) / 3.1416);
+  // slow drift: the eyes migrate over the body
+  uv += vec2(time * 0.004, sin(uv.x * 12.0 + time * 0.05) * 0.004);
+  vec2 g = uv * vec2(cellsU, cellsV);
+  vec2 ip = floor(g);
+  float best = 1e9; vec2 bq = vec2(0); vec2 bid = vec2(0);
+  for (int x=-1;x<=1;x++) for (int y=-1;y<=1;y++){
+    vec2 c = ip + vec2(x,y);
+    vec3 r = h3(vec3(c, seed));
+    vec2 fp = c + 0.5 + (r.xy - 0.5) * 0.92;
+    vec2 q = (g - fp) * vec2(cellsV / cellsU * 2.0, 1.0);  // undo the stretch so eyes are round
+    q.x *= max(sin(uv.y * 3.1416), 0.25);
+    float dd = length(q);
+    if (dd < best) { best = dd; bq = q; bid = c; }
+  }
+  vec3 r = h3(vec3(bid, seed + 3.0));
+  float size = sizeMin + sizeVar * r.x * r.x;
+  if (r.y < 0.3) size = 0.0;                        // some cells are bare
+  float cyc = fract(time * (0.05 + 0.08 * r.z) + r.y * 7.0);
+  float open = smoothstep(0.0, 0.05, cyc) * (1.0 - smoothstep(0.95, 1.0, cyc));
+  open *= smoothstep(r.x * 0.7, r.x * 0.7 + 0.25, wake);
+  vec2 e = bq / max(size, 1e-3);
+  // gaze toward the text, in the surface's tangent frame
+  vec3 up = normalize(vec3(0,1,0) - n * n.y + 1e-4), side = cross(n, up);
+  vec3 gz = normalize(textPos - p);
+  vec2 look = vec2(dot(gz, side), dot(gz, up)) * 0.33;
+  float aperture = length(e * vec2(1.0, 1.0 / max(open * 0.62, 0.015)));
+  float socket = 1.0 - smoothstep(1.0, 1.45, length(e * vec2(1.0, 1.0 / 0.62)));
+  float eye = 1.0 - smoothstep(0.93, 1.0, aperture);
+  float ir = length(e - look);
+  float iris = 1.0 - smoothstep(0.5, 0.56, ir);
+  float pupil = 1.0 - smoothstep(0.12, 0.17, length((e - look) * vec2(2.6, 0.8)));
+  bump = (side * e.x + up * e.y) * 0.55 * eye;
+  irisCol = mix(vec3(0.40, 0.91, 0.98), vec3(0.66, 0.55, 1.0), r.z);
+  return vec4(eye * step(0.001, size), iris, pupil, socket * step(0.001, size));
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / (0.5*res.y);
+  vec3 rd = normalize(camF*focal + uv.x*camR + uv.y*camU), ro = camPos;
+  float t = 0.0; int id = 0; bool hit = false;
+  for (int i=0;i<160;i++){ int k; float d = map(ro+rd*t, k); if (d < 0.004*t) { hit=true; id=k; break; } t += d*0.8; if (t > 80.0) break; }
+  // the water: indigo-black, a little lighter where the text glows through it
+  vec3 water = vec3(0.012, 0.012, 0.03);
+  vec3 toText = textPos - ro;
+  float along = max(dot(toText, rd), 0.0);
+  float glow = exp(-length(toText - rd*along) * 0.55) * textLight;
+  vec3 col = water + vec3(0.25,0.75,0.85) * glow * 0.10;
+  if (hit) {
+    vec3 p = ro + rd*t, n = normal(p);
+    vec3 L = textPos - p; float dist = length(L); L /= dist;
+    float key = max(dot(n, L), 0.0) * textLight * 7.0 / (1.0 + dist*dist*0.55);
+    float rim = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
+    if (id == 3) {
+      int w; bigEyes(p, w); vec4 E = bigEye(w);
+      vec3 en = normalize(p - E.xyz);
+      vec3 gaze = normalize(textPos - E.xyz);
+      // each great eye wakes and blinks on its own clock
+      float fw = float(w);
+      float cyc = fract(time * (0.045 + 0.02 * fw) + fw * 0.31);
+      float open = smoothstep(0.0, 0.06, cyc) * (1.0 - smoothstep(0.94, 1.0, cyc)) * smoothstep(0.15 + fw*0.12, 0.35 + fw*0.12, wake);
+      float ca = dot(en, gaze);
+      vec3 up = normalize(vec3(0,1,0) - gaze * gaze.y);
+      float vert = dot(en, up);
+      float lid = smoothstep(open * 0.42 - 0.02, open * 0.42 + 0.02, abs(vert));
+      float vein = smoothstep(0.6, 0.75, fbm(en * 9.0 + fw));
+      vec3 sclera = mix(vec3(0.55, 0.54, 0.58), vec3(0.30, 0.12, 0.20), vein * 0.6) * (0.02 + key * 0.45);
+      vec3 ic = w == 1 || w == 3 ? vec3(0.66, 0.55, 1.0) : vec3(0.40, 0.91, 0.98);
+      float iris = smoothstep(0.80, 0.84, ca);
+      vec3 ax = normalize(cross(gaze, up)); float th = atan(dot(en, up), dot(en, ax));
+      float fib = 0.55 + 0.45 * noise(vec3(th * 22.0, acos(clamp(ca,-1.0,1.0)) * 14.0, fw));
+      float limbal = smoothstep(0.80, 0.86, ca) * (1.0 - smoothstep(0.86, 0.80, ca) * 0.0);
+      vec3 eyeC = mix(sclera, ic * (0.06 + 0.35 * key + 0.10) * fib * mix(0.5, 1.0, smoothstep(0.82, 0.9, ca)), iris);
+      vec3 side = normalize(cross(gaze, up));
+      float slit = smoothstep(0.035, 0.02, abs(dot(en, side))) * smoothstep(0.88, 0.93, ca);
+      eyeC = mix(eyeC, vec3(0.0), slit);
+      eyeC += vec3(0.9, 0.97, 1.0) * pow(max(dot(reflect(-L, en), -rd), 0.0), 220.0) * 5.0 * textLight;
+      vec3 lidC = vec3(0.09, 0.075, 0.12) * (0.03 + key) + vec3(0.40, 0.55, 0.95) * rim * 0.06;
+      col = mix(eyeC, lidC, lid);
+    } else if (id == 2) {
+      // the wheels: dark bronze-violet bands, finely graduated, with eyes along them
+      int k = ring(p, 0) < ring(p, 1) ? 0 : 1;
+      vec3 q = ringSpace(p, k);
+      float ang = atan(q.z, q.x);
+      float ticks = smoothstep(0.85, 1.0, abs(sin(ang * 180.0))) * 0.5 + smoothstep(0.96, 1.0, abs(sin(ang * 36.0)));
+      float cell = fract(ang / 6.2832 * 48.0 + time * 0.0) - 0.5;
+      vec2 e = vec2(cell * 2.6, q.y / 0.3);
+      float cyc = fract(time * 0.07 + floor(ang / 6.2832 * 48.0) * 0.37);
+      float open = (smoothstep(0.0, 0.05, cyc) * (1.0 - smoothstep(0.93, 1.0, cyc))) * wake;
+      float eye = 1.0 - smoothstep(0.85, 1.0, length(e * vec2(1.0, 1.0 / max(open, 0.02))));
+      float pupil = 1.0 - smoothstep(0.15, 0.22, length(e * vec2(2.4, 0.9)));
+      vec3 band = vec3(0.08, 0.075, 0.12) * (0.08 + key * 0.6) + vec3(0.40, 0.55, 1.0) * rim * 0.10;
+      band += vec3(0.55, 0.62, 0.95) * ticks * 0.07;
+      vec3 ec = mix(vec3(0.45, 0.88, 0.96) * 0.35, vec3(0.0), pupil);
+      col = mix(band, ec, eye);
+    } else if (id == 1) {
+      // the mask: porcelain, a simple painted smile
+      vec3 mq = (p - maskPos) / vec3(0.19, 0.24, 0.08);
+      vec3 porcelain = vec3(0.93, 0.92, 0.95);
+      float eyeL = smoothstep(0.03, 0.0, abs(length((mq.xy - vec2(-0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * step(0.22, mq.y);
+      float eyeR = smoothstep(0.03, 0.0, abs(length((mq.xy - vec2( 0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * step(0.22, mq.y);
+      float smile = smoothstep(0.03, 0.0, abs(length(mq.xy - vec2(0.0, 0.05)) - 0.5)) * step(mq.y, -0.15) * step(abs(mq.x), 0.4);
+      vec3 c = porcelain * (0.04 + key*1.0 + rim*0.10);
+      c = mix(c, vec3(0.05,0.04,0.07), max(max(eyeL, eyeR), smile) * 0.9);
+      col = c;
+    } else {
+      // flesh: bruised violet into wet slate, with cyan bioluminescent freckles
+      float f = fbm(p*0.7);
+      vec3 flesh = mix(vec3(0.09,0.075,0.12), vec3(0.19,0.16,0.25), f);
+      flesh = mix(flesh, vec3(0.08,0.09,0.11), smoothstep(0.5, 0.75, fbm(p*0.3 + 4.0)));
+      float trans = pow(clamp(dot(-n, L) * 0.5 + 0.5, 0.0, 1.0), 2.0) * textLight * 0.6 / (1.0 + dist*dist*0.05);
+      vec3 c = flesh * (0.05 + key) + vec3(0.42,0.30,0.62) * trans * 0.35 + vec3(0.40,0.55,0.95) * rim * 0.10;
+      float spec = pow(max(dot(reflect(-L, n), -rd), 0.0), 40.0) * key * 0.5;
+      c += spec * vec3(0.7,0.9,1.0);
+      float freck = smoothstep(0.93, 0.97, noise(p*11.0)) * smoothstep(0.45, 0.7, fbm(p*0.5 + 2.0)) * (0.6 + 0.4*sin(time*1.7 + p.y*3.0 + p.x));
+      c += vec3(0.35,0.90,1.0) * freck * 0.6;
+      vec3 bump1, bump2, ic1, ic2;
+      vec4 e1 = eyeLayer(p, n, 46.0, 20.0, 1.0, 0.16, 0.22, bump1, ic1);
+      vec4 e = e1; vec3 bump = bump1; vec3 ic = ic1;
+      c *= 1.0 - 0.75 * e.w;                                  // the socket: a dark wet fold
+      if (e.x > 0.0) {
+        vec3 en = normalize(n + bump);
+        float ek = max(dot(en, L), 0.0) * textLight * 7.0 / (1.0 + dist*dist*0.55);
+        vec3 eyeC = vec3(0.55, 0.56, 0.62) * (0.02 + ek * 0.35);
+        eyeC = mix(eyeC, ic * (0.10 + 0.35 * ek + 0.12), e.y); // irises carry their own faint light
+        eyeC = mix(eyeC, vec3(0.0), e.z);
+        eyeC += vec3(0.9, 0.97, 1.0) * pow(max(dot(reflect(-L, en), -rd), 0.0), 140.0) * 4.0 * textLight + vec3(0.6,0.85,1.0) * pow(max(dot(en, -rd), 0.0), 60.0) * 0.08;
+        c = mix(c, eyeC, e.x);
+      }
+      col = c;
+    }
+    // water swallows distance
+    col = mix(water, col, exp(-max(t - 12.0, 0.0) * 0.045));
+  }
+  col += vec3(0.25,0.75,0.85) * glow * 0.04;
+  col = 1.0 - exp(-col * 1.15);
+  col = pow(col, vec3(1.05));
+  o = vec4(col, 1.0);
+}
+</script>
+
+<script>
+const { clamp, lerp, smooth, easeInOut, rng, grain, envelope, run } = FILM;
+const W = 1920, H = 1080, DURATION = 16;
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = (a) => { const l = Math.hypot(...a); return [a[0]/l, a[1]/l, a[2]/l]; };
+const FOV = 38 * Math.PI / 180, FOCAL = 1 / Math.tan(FOV / 2);
+const TEXT = [-0.6, -0.4, 10.8], MASK = [1.1, 1.4, 8.6];
+
+const gl = document.getElementById('gl').getContext('webgl2', { preserveDrawingBuffer: true });
+const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+const pr = gl.createProgram();
+gl.attachShader(pr, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 p; void main(){ gl_Position = vec4(p,0,1); }'));
+gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent));
+gl.linkProgram(pr); gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const U = (n) => gl.getUniformLocation(pr, n);
+gl.uniform2f(U('res'), W, H); gl.uniform1f(U('focal'), FOCAL);
+gl.uniform3fv(U('textPos'), TEXT); gl.uniform3fv(U('maskPos'), MASK);
+
+// marine snow: slow drifting particles between camera and creature, for scale
+const snow = document.getElementById('snow').getContext('2d');
+const FLAKES = Array.from({ length: 700 }, (_, i) => { const r = rng(i * 31 + 5); return [r() * W, r() * H, 0.3 + r() * 1.6, r()]; });
+
+function draw(t) {
+  // the reveal: out of black, the camera drifts in as the eyes open
+  const u = easeInOut(clamp(t / DURATION));
+  const target = [lerp(-1.2, 0.6, u), lerp(1.2, 1.6, u), 4.0];
+  const pos = [lerp(-2.6, 1.6, u), lerp(-0.4, 0.3, u), lerp(15.0, 12.6, u)];
+  const f = norm(sub(target, pos)), r = norm(cross(f, [0, 1, 0])), up = cross(r, f);
+  gl.uniform3fv(U('camPos'), pos); gl.uniform3fv(U('camF'), f); gl.uniform3fv(U('camR'), r); gl.uniform3fv(U('camU'), up);
+  gl.uniform1f(U('time'), t + 20.0);
+  const textLight = smooth(1.0, 4.0, t);
+  gl.uniform1f(U('textLight'), textLight);
+  gl.uniform1f(U('wake'), smooth(3.0, 11.0, t));
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  document.getElementById('gl').style.opacity = smooth(0.0, 2.5, t);
+  document.getElementById('ans').style.opacity = 0.92 * textLight;
+
+  snow.clearRect(0, 0, W, H);
+  for (const [x0, y0, s, k] of FLAKES) {
+    const x = (x0 + t * (6 + k * 10) * (k - 0.5)) % W, y = (y0 + t * (8 + s * 14)) % H;
+    snow.fillStyle = `rgba(170,210,235,${0.08 + 0.22 * k * s / 1.9})`;
+    snow.beginPath(); snow.arc((x + W) % W, y, s, 0, 6.29); snow.fill();
+  }
+  grain(document.getElementById('grain'), t, 0.8);
+}
+run(draw, DURATION);
+</script>
+</body>
+</html>
