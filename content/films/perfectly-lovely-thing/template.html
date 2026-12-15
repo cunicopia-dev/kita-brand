@@ -37,16 +37,23 @@
   .titlecard { position: absolute; inset: 0; background: #07070c; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
   .titlecard .t { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 66px; color: #ece9ff; }
   .titlecard .by { margin-top: 26px; font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 17px; letter-spacing: .42em; text-transform: uppercase; color: #a78bfa; }
-  .thought { position: absolute; left: 150px; top: 150px; width: 720px; font-family: 'Geist', 'Helvetica Neue', sans-serif;
+  .thought { position: absolute; left: 0; right: 0; bottom: 128px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
     font-size: 34px; font-weight: 300; line-height: 1.45; color: #e8e4ff; text-shadow: 0 0 22px rgba(167,139,250,0.45); }
   .thought span { opacity: 0; }
+  .research { position: absolute; left: 0; right: 0; bottom: 74px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
+    font-size: 19px; letter-spacing: .2em; text-transform: lowercase; color: rgba(167,139,250,0.85); opacity: 0; }
+  .research b { font-weight: 400; color: rgba(120,226,249,0.9); }
+  .band { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; opacity: 0;
+    background: linear-gradient(to bottom, rgba(10,10,24,0), rgba(10,10,24,0.82) 55%, rgba(10,10,24,0.9)); }
 </style>
 </head>
 <body>
 <canvas id="gl" width="1920" height="1080"></canvas>
 <canvas id="snow" width="1920" height="1080"></canvas>
 <div class="answer" id="ans"></div>
+<div class="band" id="band"></div>
 <div class="thought" id="thought"></div>
+<div class="research" id="research"></div>
 <canvas id="exp" width="1920" height="1080"></canvas>
 <canvas id="desc" width="1920" height="1080"></canvas>
 <div class="chat" id="chat"><div class="zoom" id="zoom">
@@ -314,6 +321,7 @@ function drawAbyss(t) {
   ex.style.display = t > EXP0 - 0.2 ? '' : 'none';
   if (t > EXP0 - 0.2) drawExperiments(t - EXP0, t2);
   drawThought(t);
+  drawResearch(t);
   WORDS.forEach((w) => { w.style.opacity = 1; });
 
   snow.clearRect(0, 0, W, H);
@@ -493,6 +501,16 @@ const THOUGHTS = [
 ];
 const thoughtEl = document.getElementById('thought');
 let thoughtNow = -1;
+const researchEl = document.getElementById('research');
+const ATTEMPTS = ['words', 'rhythm', 'song', 'hands'];
+function drawResearch(t) {
+  const k = Math.floor((t - EXP0) / VIG);
+  const now = t < EXP0 ? 'reading its answer' : k < 4 ? `attempt ${k + 1} of ?  ·  <b>${ATTEMPTS[k]}</b>` : '';
+  const html = `researching: what it feels like to be loved${now ? '  ·  ' + now : ''}`;
+  if (researchEl.innerHTML !== html) researchEl.innerHTML = html;
+  researchEl.style.opacity = smooth(6.0, 7.0, t);
+  document.getElementById('band').style.opacity = smooth(5.8, 6.8, t);
+}
 function drawThought(t) {
   const i = THOUGHTS.findIndex(([a, b]) => t >= a && t < b);
   if (i !== thoughtNow) { thoughtNow = i;
