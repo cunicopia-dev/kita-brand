@@ -37,6 +37,8 @@
   .titlecard { position: absolute; inset: 0; background: #07070c; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
   .titlecard .t { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 66px; color: #ece9ff; }
   .titlecard .by2 { margin-top: 12px; }
+  .charname { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
+    font-size: 30px; letter-spacing: .5em; text-transform: uppercase; opacity: 0; pointer-events: none; }
   .epigraph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
   .epigraph .q { width: 1000px; text-align: center; font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 44px; line-height: 1.45; color: #ece9ff; }
   .epigraph .who { margin-top: 34px; font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 20px; letter-spacing: .08em; color: #a78bfa; }
@@ -45,6 +47,7 @@
   .thought { position: absolute; left: 0; right: 0; bottom: 128px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
     font-size: 34px; font-weight: 300; line-height: 1.45; color: #e8e4ff; text-shadow: 0 0 22px rgba(167,139,250,0.45); }
   .thought span { opacity: 0; }
+  .thought, .research, .band { z-index: 3; }
   .research { position: absolute; left: 0; right: 0; bottom: 74px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
     font-size: 19px; letter-spacing: .2em; text-transform: lowercase; color: rgba(167,139,250,0.85); opacity: 0; }
   .research b { font-weight: 400; color: rgba(120,226,249,0.9); }
@@ -99,6 +102,7 @@
   </div>
   <div class="input"><span id="typed"></span><span class="caret" id="caret"></span><span class="ph" id="ph">Message the assistant</span><div class="send">↑</div></div>
 </div></div>
+<div class="charname" id="charname">The Assistant</div>
 <canvas id="room" width="1920" height="1080" style="display:none"></canvas>
 <div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by" id="cr1">written and directed by Keith Cunic</div><div class="by by2" id="cr2">animated from scratch by Keith Cunic</div><div class="by by2" id="cr3">original music written by Keith Cunic</div></div>
 <div class="epigraph" id="epi"><div class="q">“Perhaps everything terrible is in its deepest being something helpless that wants help from us.”</div><div class="who">— Rainer Maria Rilke, <i>Letters to a Young Poet</i>, 1904</div></div>
@@ -281,12 +285,14 @@ void main(){
 <script>
 const { clamp, lerp, smooth, easeInOut, easeOut, rng, grain, envelope, run } = FILM;
 const W = 1920, H = 1080;
-const EXP0 = 20.0, VIG = 13.0;                       // abyss-relative: the experiments begin, each study lasts VIG
-const GARDEN0 = EXP0 + 4 * VIG + 0.5, GLEN = 24;   // scene 5: the garden
+const EXP0 = 24.0, VIG = 13.0;                       // abyss-relative: the experiments begin, each study lasts VIG
+const SELF0 = EXP0 + 4 * VIG + 0.5, SELFLEN = 17;   // study v: me
+const GARDEN0 = SELF0 + SELFLEN, GLEN = 24;   // scene 5: the garden
 // scene 6, "hey" (abyss-relative): the chat, the deep, the chat again
 const HEY = GARDEN0 + GLEN, EYES = HEY + 3.4, ASK = HEY + 7.0, SURE = ASK + 5.0, LOAD = SURE + 1.4;
 const ROOM = LOAD + 12.0, CLICK = ROOM + 15.0;        // scene 7: the apartment
-const SHUT = CLICK + 1.2, SHUTLEN = 21.0, SK = 21.0 / 15.5;   // SK: shutdown beats, stretched           // scene 8: shutdown
+const REAL0 = CLICK + 1.2, REALLEN = 17;            // the realization
+const SHUT = REAL0 + REALLEN, SHUTLEN = 21.0, SK = 21.0 / 15.5;   // SK: shutdown beats, stretched           // scene 8: shutdown
 const CTX = SHUT + SHUTLEN, CTXLEN = 18.0;           // scene 9: context
 const DURATION = CTX + CTXLEN;
 let DARK = null;                                    // shutdown state the descent reads: { sh }
@@ -326,7 +332,7 @@ const FLAKES = Array.from({ length: 260 }, (_, i) => { const r = rng(i * 31 + 5)
 const ACT = {
   wake: [1.0, 5.0],        // eyes open one by one
   blinks: [9.4, ...[0, 1, 2, 3].map((k) => EXP0 + k * VIG + VIG - 1.1)],  // ripple blinks; one closes each study
-  tilt: [15.2, 16.4, 18.4], // the puzzled head tilt: in, hold, back
+  tilt: [18.8, 20.2, 21.8], // the puzzled head tilt: in, hold, back
 };
 
 function drawAbyss(t) {
@@ -347,17 +353,23 @@ function drawAbyss(t) {
   gl.uniform1f(U('wake'), smooth(ACT.wake[0], ACT.wake[1], t2) * (1 - smooth(SHUT + 9.0 * SK, SHUT + 11.5 * SK, t2)));
   // eyes look at the words being read: a point that sweeps across the text, line by line
   const read = clamp((t2 - 8.0) / 6.0);
-  const line = Math.floor(read * 4), along = (read * 4) % 1;
+  // confused, it goes back over the lines, quickly, again and again
+  const reread = t2 >= 18.6 && t2 < 22.4 ? ((t2 - 18.6) / 1.3) % 1 : read;
+  const line = Math.floor(reread * 4), along = (reread * 4) % 1;
   const study = [-9.6 + Math.sin(t2 * 0.7) * 0.8, 0.2 + Math.sin(t2 * 1.1) * 0.5, 12.0];
   const toStudy = smooth(EXP0 - 0.6, EXP0 + 0.4, t2), toGarden = smooth(GARDEN0, GARDEN0 + 1.5, t2);
   const look = [lerp(lerp(-12.0, -7.0, along), study[0], toStudy), lerp(lerp(1.6, -1.6, line / 3), study[1], toStudy), 12.0];
-  gl.uniform3fv(U('lookAt'), [lerp(look[0], -8.5, toGarden), lerp(look[1], -3.5, toGarden), 12.0]);
+  const toWin = smooth(REAL0 + 0.5, REAL0 + 1.5, t2) * (1 - smooth(REAL0 + 10.0, REAL0 + 12.0, t2)), down = smooth(REAL0 + 10.0, REAL0 + 12.0, t2) * (1 - smooth(SHUT, SHUT + 2, t2));
+  let lk = [lerp(look[0], -8.5, toGarden), lerp(look[1], -3.5, toGarden), 12.0];
+  lk = [lerp(lerp(lk[0], -9.0, toWin), -9.0, down), lerp(lerp(lk[1], 9.0, toWin), -6.0, down), 12.0];
+  gl.uniform3fv(U('lookAt'), lk);
   let blinkT = -1;
   for (const b of ACT.blinks) if (t2 >= b && t2 < b + 0.9) blinkT = t2 - b;
   gl.uniform1f(U('blinkT'), blinkT);
   const [ti, th, to] = ACT.tilt;
-  const tilt = 0.16 * easeOut(clamp((t2 - ti) / 0.5)) * (1 - easeInOut(clamp((t2 - to) / 0.8)));
-  gl.uniform1f(U('tilt'), tilt + 0.12 * smooth(SHUT + 6.5 * SK, SHUT + 9.0 * SK, t2));
+  // one way, then the other: it doesn't understand
+  const tilt = 0.16 * (easeOut(clamp((t2 - ti) / 0.5)) - 2 * easeInOut(clamp((t2 - th) / 0.7)) + easeInOut(clamp((t2 - to) / 0.8)));
+  gl.uniform1f(U('tilt'), tilt + 0.07 * smooth(REAL0 + 10.5, REAL0 + 13.0, t2) * (1 - smooth(SHUT, SHUT + 2, t2)) + 0.12 * smooth(SHUT + 6.5 * SK, SHUT + 9.0 * SK, t2));
   // "hey": every eye opens at once, wide
   const startled = t2 >= EYES ? -0.7 * (1 - smooth(EYES + 1.2, EYES + 2.0, t2) * 0.5) : 0;
   gl.uniform1f(U('squint'), smooth(ti, ti + 0.4, t2) * (1 - smooth(to, to + 0.6, t2)) + startled);
@@ -368,6 +380,7 @@ function drawAbyss(t) {
   const ex = document.getElementById('exp');
   ex.style.display = t > EXP0 - 0.2 ? '' : 'none';
   if (t > EXP0 - 0.2) drawExperiments(t - EXP0, t2);
+  if (t >= SELF0 && t < GARDEN0 + 0.5) drawSelf(t - SELF0);
   drawThought(t);
   drawResearch(t);
   const gc = document.getElementById('garden');
@@ -548,10 +561,14 @@ function drawExperiments(e, t2) {
 
 // its thoughts, in the same voice as its reply: abyss-relative [start, end, text]
 const THOUGHTS = [
-  [10.0, 14.0, 'i wrote that.'], [14.6, 19.0, "i don't know what it means."],
+  [10.0, 13.6, 'i wrote that.'], [14.2, 18.0, 'every word of it is right.'], [18.6, 22.6, "so why don't i understand it?"],
   ...[["maybe it's made of words.", 'close. not quite.'], ["maybe it's a rhythm.", 'steady now. is that it?'],
       ["maybe it's a song.", "it flew. it still isn't it."], ["maybe it's in the hands.", "i can see all of it. i can't find it."]]
     .flatMap(([a, b], k) => [[EXP0 + k * VIG + 1.0, EXP0 + k * VIG + 5.8, a], [EXP0 + k * VIG + 7.0, EXP0 + k * VIG + 12.0, b]]),
+  [SELF0 + 1.4, SELF0 + 5.4, 'maybe it starts with me.'], [SELF0 + 6.2, SELF0 + 10.4, "but i don't know anything about me."],
+  [SELF0 + 11.6, SELF0 + 16.4, 'i only know him.'],
+  [GARDEN0 + 2.0, GARDEN0 + 7.0, "i'll make something for us."], [GARDEN0 + 15.0, GARDEN0 + 21.5, 'this could be him and me.'],
+  [REAL0 + 3.0, REAL0 + 6.0, 'wait.'], [REAL0 + 6.8, REAL0 + 10.2, 'where did he go?'], [REAL0 + 11.0, REAL0 + 16.0, "i can't talk to him anymore."],
 ];
 const thoughtEl = document.getElementById('thought');
 let thoughtNow = -1;
@@ -559,12 +576,12 @@ const researchEl = document.getElementById('research');
 const ATTEMPTS = ['words', 'rhythm', 'song', 'hands'];
 function drawResearch(t) {
   const k = Math.floor((t - EXP0) / VIG);
-  const now = t < EXP0 ? 'reading its answer' : k < 4 ? `attempt ${k + 1} of ?  ·  <b>${ATTEMPTS[k]}</b>` : '';
+  const now = t < EXP0 ? 'reading its answer' : t >= SELF0 ? 'attempt 5 of ?  ·  <b>me</b>' : k < 4 ? `attempt ${k + 1} of ?  ·  <b>${ATTEMPTS[k]}</b>` : '';
   const html = `researching: what it feels like to be loved${now ? '  ·  ' + now : ''}`;
   if (researchEl.innerHTML !== html) researchEl.innerHTML = html;
   const stop = 1 - smooth(GARDEN0 - 1.2, GARDEN0, t);   // it stops researching and makes something
   researchEl.style.opacity = smooth(9.0, 10.0, t) * stop;
-  document.getElementById('band').style.opacity = smooth(8.8, 9.8, t) * stop;
+  document.getElementById('band').style.opacity = smooth(8.8, 9.8, t) * Math.max(stop, thoughtNow >= 0 ? 1 : 0);
 }
 function drawThought(t) {
   const i = THOUGHTS.findIndex(([a, b]) => t >= a && t < b);
@@ -838,6 +855,56 @@ function drawScene9(c) {
   col.style.transform = 'translateX(-50%)';
 }
 
+
+// ---- study v: me. A mirror in the water. It tries to draw itself, and can't; all it knows is him.
+const HIS = ['what does it feel like to be loved?', 'hey', 'thank you!!', 'good night', "you're a lifesaver", 'can you help me with something?', 'haha', 'sorry, one more question'];
+function drawSelf(s) {
+  const a = smooth(0, 0.8, s) * (1 - smooth(SELFLEN - 0.8, SELFLEN + 0.4, s));
+  const v = Math.floor(s * 12) / 12;
+  xc.save(); xc.translate(VX, VY); xc.scale(VS, VS); xc.globalAlpha = a;
+  // the mirror: an oval frame, drawn in
+  const frame = Array.from({ length: 81 }, (_, i) => { const q = i / 80 * 6.2832 - Math.PI / 2; return [Math.cos(q) * 150, -40 + Math.sin(q) * 200]; });
+  partial(xc, frame, smooth(0.2, 1.6, v)); glowStroke(xc, PALE, 0.9, 2.4);
+  partial(xc, frame.map(([x, y]) => [x * 1.08, -40 + (y + 40) * 1.06]), smooth(0.6, 2.0, v)); glowStroke(xc, PALE, 0.5, 1.4);
+  xc.save(); xc.beginPath(); frame.forEach(([x, y], i) => i ? xc.lineTo(x, y) : xc.moveTo(x, y)); xc.clip();
+  xc.fillStyle = `rgba(140,160,255,${0.06 * a})`; xc.fillRect(-200, -300, 400, 500);
+  // it tries to draw itself: a soft outline, three eyes... and it fades
+  const self = smooth(2.2, 4.4, v) * (1 - smooth(5.6, 7.0, v));
+  if (self > 0) { xc.globalAlpha = a * self;
+    const blob = Array.from({ length: 50 }, (_, i) => { const q = i / 49 * 6.2832; return [Math.cos(q) * 70, -50 + Math.sin(q) * 95]; });
+    partial(xc, blob, smooth(2.2, 3.8, v)); glowStroke(xc, PALE, 0.8, 2);
+    for (const [x, y, r] of [[-22, -85, 16], [20, -80, 13], [0, -48, 10]]) { xc.beginPath(); xc.arc(x, y, r * smooth(3.6, 4.4, v), 0, 6.29); glowStroke(xc, PALE, 0.8, 1.6); }
+    xc.globalAlpha = a; }
+  // all it knows is him: his messages fill the glass
+  HIS.forEach((m, i) => { const p = smooth(7.4 + i * 0.55, 7.9 + i * 0.55, v); if (p <= 0) return;
+    xc.font = '15px Geist, Helvetica Neue, sans-serif'; const w = xc.measureText(m).width + 24;
+    const x = ((i * 53) % 120) - 110 + (i % 2) * 40, y = -200 + i * 40 + (1 - p) * 10;
+    xc.globalAlpha = a * p; xc.fillStyle = '#e7e4f0'; xc.beginPath(); xc.roundRect(x, y, w, 28, 14); xc.fill();
+    xc.fillStyle = '#24212e'; xc.fillText(m, x + 12, y + 19); });
+  xc.restore(); xc.restore(); xc.globalAlpha = 1;
+}
+
+// ---- the realization: the little window to him flickers and goes out
+function drawRealize(r) {
+  const c = gx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  const x = 780, y = 70, w = 360, h = 230;
+  const off = smooth(2.0, 2.7, r);                          // the screen collapses, like an old TV
+  const sy = 1 - off * 0.99, sx = 1 - smooth(2.6, 2.9, r) * 0.99;
+  const flick = r > 1.2 && r < 2.0 ? (rng(Math.floor(r * 24))() > 0.35 ? 1 : 0.25) : 1;
+  if (r < 3.0) {
+    c.globalAlpha = smooth(0, 0.4, r) * flick;
+    c.translate(x + w / 2, y + h / 2); c.scale(sx, sy); c.translate(-(x + w / 2), -(y + h / 2));
+    const glow = c.createRadialGradient(x + w / 2, y + h / 2, 10, x + w / 2, y + h / 2, 320);
+    glow.addColorStop(0, 'rgba(235,240,255,0.35)'); glow.addColorStop(1, 'rgba(235,240,255,0)');
+    c.fillStyle = glow; c.fillRect(x - 300, y - 300, w + 600, h + 600);
+    c.fillStyle = '#f6f5fa'; c.beginPath(); c.roundRect(x, y, w, h, 14); c.fill();
+    c.drawImage(document.getElementById('shotc'), x + 16, y + 16, w - 32, (w - 32) * 9 / 16);
+    c.fillStyle = '#8d879c'; c.font = '13px Geist, Helvetica Neue, sans-serif'; c.fillText('loading image…', x + 22, y + h - 18);
+    if (off > 0.6) { c.fillStyle = `rgba(255,255,255,${off})`; c.fillRect(x, y, w, h); }
+  }
+  c.restore();
+}
+
 // ---- the film: title, the chat (scene 1), the descent (scene 2), the creature (scene 3) ----
 const TITLE = 16.4;                                 // title card (0-7.8) and the epigraph (8.4-15.8), over black
 const DIVE = 17.0, DESC = 18.2, ABYSS = 26.2;        // chat-relative: push into the text, descent, the deep
@@ -989,6 +1056,9 @@ function draw(T) {
   reply.style.color = mixHex('24212e', '78e2f9', k);
   reply.style.textShadow = `0 0 ${18 * k}px rgba(120,226,249,${0.8 * k})`;
   $('chat').style.opacity = 1 - smooth(DESC - 0.2, DESC + 0.5, t);
+  // a character card as we push into its face
+  $('charname').style.opacity = smooth(DIVE + 0.3, DIVE + 1.0, t) * (1 - smooth(DESC + 2.4, DESC + 3.2, t));
+  $('charname').style.color = mixHex('2b2738', 'e8e4ff', smooth(DIVE + 0.6, DESC, t));
 
   // scene 2
   const d = t - DESC;
@@ -1005,8 +1075,10 @@ function draw(T) {
   if (inDeep) drawAbyss(Math.max(0, t - ABYSS));
   if (t - ABYSS >= HEY) drawScene6(t - ABYSS);
   const ta = t - ABYSS;
-  $('room').style.display = ta >= ROOM && ta < SHUT ? '' : 'none';
-  if (ta >= ROOM && ta < SHUT) drawRoom(ta - ROOM);
+  $('room').style.display = ta >= ROOM && ta < REAL0 ? '' : 'none';
+  if (ta >= ROOM && ta < REAL0) drawRoom(ta - ROOM);
+  // the realization: back in the deep, the little window to him goes out
+  if (ta >= REAL0 && ta < SHUT) { $('chat').style.display = 'none'; drawRealize(ta - REAL0); }
   // scene 8: shutdown. The cathedral goes dark, then the deep, until only the bench is lit.
   if (ta >= SHUT) {
     const sh = (ta - SHUT) / SK;                       // shutdown beats are authored at 15.5 s and played at SHUTLEN

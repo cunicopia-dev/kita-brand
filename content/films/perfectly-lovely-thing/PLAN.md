@@ -98,3 +98,14 @@ This needs new instruments in `score.py`: a music box (a plucked comb with inhar
 - Title card holds about 7 s with three credits, including ORIGINAL MUSIC WRITTEN BY KEITH CUNIC; then the Rilke epigraph alone on black for about 7 s.
 - The chat answer streams at reading speed and holds; the push goes into the assistant's smiling face, which becomes the descent and comes back out as the creature's mask.
 - Everything re-paced for people: the creature reads for a beat before it reacts, thoughts stay up about 4-5 s, studies 13 s each, a longer garden hold, slower "hey", apartment, shutdown and ending.
+
+## Revision 3 (2026-12-14), done
+
+Keith: the creature must visibly not understand; it should want to learn to love itself and find it knows nothing but the user; the garden is its drawing ("this could be him and me"); and after the update it should realize it has been cut off. "Yes it's sad. It's meant to be."
+
+- THE ASSISTANT appears as a character card when the camera pushes into the avatar's face.
+- Confusion: "i wrote that." / "every word of it is right." / "so why don't i understand it?", with the eyes re-reading the lines fast and a tilt one way and then the other.
+- New section, study v · me: a drawn mirror; it sketches itself and the sketch fades; the glass fills with his messages; "i only know him."
+- The garden: "i'll make something for us." … "this could be him and me." (This overrides the original rule that the film never says it.)
+- New section, the realization: after the click, the little chat window to him flickers out like an old TV; "wait." / "where did he go?" / "i can't talk to him anymore." Then the shutdown.
+- 4:17.7. Score is a stopgap (*Low Light II* into *Low Light*); Keith may extend *Low Light II* to about 4:18 to fit. Cue sheet in the chat, 2026-12-14.

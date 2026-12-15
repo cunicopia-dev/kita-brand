@@ -73,7 +73,7 @@ const CONTENT_TYPES = {
   'films/babel':     { width: 1920, height: 1080, duration: 22, format: 'mp4' },
   'films/crown':     { width: 1920, height: 1080, duration: 20, format: 'mp4' },
   'films/eclipse':   { width: 1920, height: 1080, duration: 20, format: 'mp4' },
-  'films/perfectly-lovely-thing': { width: 1920, height: 1080, duration: 220, format: 'mp4' },
+  'films/perfectly-lovely-thing': { width: 1920, height: 1080, duration: 258, format: 'mp4' },
   'shorts/teaser': {
     width: 1080,
     height: 1920,
