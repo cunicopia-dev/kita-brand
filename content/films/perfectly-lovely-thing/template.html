@@ -76,14 +76,14 @@ float tendrils(vec3 p){
   for (int i = 0; i < 7; i++) {
     float fi = float(i), a = (fi / 7.0) * 6.2832 + 0.4;
     vec3 prev = vec3(cos(a) * 2.4, -4.6, sin(a) * 2.0 - 0.4);
-    for (int j = 1; j <= 5; j++) {
-      float fj = float(j);
+    for (int j = 1; j <= 10; j++) {
+      float fj = float(j) * 0.5;
       float sway = sin(time * 0.8 - fj * 0.7 + fi * 1.9) * 0.25 * fj;
       // each frond drifts out and curls back up at the tip, like a skirt in water
       float curl = fj * 0.55;
       vec3 dir = vec3(cos(a) * sin(curl), -cos(curl), sin(a) * sin(curl) * 0.8);
-      vec3 nxt = prev + dir * 0.85 + vec3(sway * 0.25, 0.0, cos(time * 0.6 + fi) * 0.08 * fj);
-      d = min(d, capsule(p, prev, nxt, 0.42 - fj * 0.065, 0.42 - (fj + 1.0) * 0.065));
+      vec3 nxt = prev + dir * 0.425 + vec3(sway * 0.125, 0.0, cos(time * 0.6 + fi) * 0.04 * fj);
+      d = min(d, capsule(p, prev, nxt, 0.42 - fj * 0.065, 0.42 - (fj + 0.5) * 0.065));
       prev = nxt;
     }
   }
@@ -94,9 +94,15 @@ float maskSDF(vec3 p){ vec3 q = (p - MASK()) / vec3(0.42, 0.52, 0.16); return (l
 float stalk(vec3 p){
   vec3 a = HEAD + vec3(1.6, 3.8, 0.2), m = MASK() + vec3(0.0, 0.5, -0.02);
   vec3 c1 = a + vec3(1.4, 1.3, 0.6), c2 = vec3(m.x + 0.1, m.y + 3.0, m.z);
-  float d = capsule(p, a, c1, 0.13, 0.10);
-  d = min(d, capsule(p, c1, c2, 0.10, 0.07));
-  return min(d, capsule(p, c2, m, 0.07, 0.04));
+  // cubic curve a -> c1 -> c2 -> m, drawn as short capsules
+  float d = 1e9; vec3 prev = a;
+  for (int i = 1; i <= 12; i++) {
+    float k = float(i) / 12.0, ik = 1.0 - k;
+    vec3 pt = ik*ik*ik*a + 3.0*ik*ik*k*c1 + 3.0*ik*k*k*c2 + k*k*k*m;
+    d = min(d, capsule(p, prev, pt, mix(0.13, 0.04, k - 1.0/12.0), mix(0.13, 0.04, k)));
+    prev = pt;
+  }
+  return d;
 }
 float eyes(vec3 p, out int which){
   float d = 1e9; which = 0;
