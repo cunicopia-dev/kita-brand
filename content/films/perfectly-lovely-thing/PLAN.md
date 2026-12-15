@@ -76,3 +76,9 @@ This needs new instruments in `score.py`: a music box (a plucked comb with inhar
 - **Experiments:** keep all four, or are three enough?
 - **The UI:** a neutral, invented chat UI, as planned. It doesn't imitate any real assistant's look or name.
 - **The final line:** keep it exactly as written. It's the punchline.
+
+## Revision notes (Keith, 2026-12-14, after the 39 s cut)
+
+- **Chat to creature:** zoom into the assistant's face (the smiling avatar) in the chat, then zoom out to reveal that the face is the mask the creature holds up. That beat should make it plain what the creature is.
+- **The stare runs long:** the creature reading its own text takes too long, and the intent isn't clear yet. It may need additional scenes to land.
+- **Tooling, once the film is done:** look at real tools to speed up the workflow (previewing, scrubbing, rendering sections) so heavy scenes don't push me into shortcuts.

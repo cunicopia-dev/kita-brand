@@ -37,12 +37,17 @@
   .titlecard { position: absolute; inset: 0; background: #07070c; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
   .titlecard .t { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 66px; color: #ece9ff; }
   .titlecard .by { margin-top: 26px; font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 17px; letter-spacing: .42em; text-transform: uppercase; color: #a78bfa; }
+  .thought { position: absolute; left: 150px; top: 150px; width: 720px; font-family: 'Geist', 'Helvetica Neue', sans-serif;
+    font-size: 34px; font-weight: 300; line-height: 1.45; color: #e8e4ff; text-shadow: 0 0 22px rgba(167,139,250,0.45); }
+  .thought span { opacity: 0; }
 </style>
 </head>
 <body>
 <canvas id="gl" width="1920" height="1080"></canvas>
 <canvas id="snow" width="1920" height="1080"></canvas>
 <div class="answer" id="ans"></div>
+<div class="thought" id="thought"></div>
+<canvas id="exp" width="1920" height="1080"></canvas>
 <canvas id="desc" width="1920" height="1080"></canvas>
 <div class="chat" id="chat"><div class="zoom" id="zoom">
   <div class="top">Assistant</div>
@@ -238,7 +243,9 @@ void main(){
 
 <script>
 const { clamp, lerp, smooth, easeInOut, easeOut, rng, grain, envelope, run } = FILM;
-const W = 1920, H = 1080, DURATION = 16;
+const W = 1920, H = 1080;
+const EXP0 = 11.5, VIG = 9.5;                       // abyss-relative: the experiments begin, each study lasts VIG
+const DURATION = EXP0 + 4 * VIG + 1.0;
 const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const norm = (a) => { const l = Math.hypot(...a); return [a[0]/l, a[1]/l, a[2]/l]; };
@@ -269,13 +276,13 @@ const FLAKES = Array.from({ length: 260 }, (_, i) => { const r = rng(i * 31 + 5)
 // acting, in seconds
 const ACT = {
   wake: [1.0, 5.0],        // eyes open one by one
-  blinks: [7.2, 12.6],     // ripple blinks
-  tilt: [9.0, 11.0, 13.6], // the puzzled head tilt: in, hold, back
+  blinks: [6.4, ...[0, 1, 2, 3].map((k) => EXP0 + k * VIG + 8.4)],  // ripple blinks; one closes each study
+  tilt: [8.6, 9.6, 10.9], // the puzzled head tilt: in, hold, back
 };
 
 function drawAbyss(t) {
   const t2 = Math.floor(t * 12) / 12;      // the creature acts on twos
-  const u = easeInOut(clamp(t / DURATION));
+  const u = easeInOut(clamp(t / 16));
   // opens on the smiling mask, close, then pulls back to reveal who is holding it up
   const rv = easeInOut(clamp((t - 0.6) / 5.0));
   const wide = [lerp(-1.0, -2.0, u), lerp(1.6, 1.0, u), lerp(23.0, 21.0, u)];
@@ -287,9 +294,11 @@ function drawAbyss(t) {
   gl.uniform1f(U('time'), t2 + 10.0);
   gl.uniform1f(U('wake'), smooth(ACT.wake[0], ACT.wake[1], t2) * 1.0);
   // eyes look at the words being read: a point that sweeps across the text, line by line
-  const read = clamp((t2 - 6.5) / 6.0);
+  const read = clamp((t2 - 5.6) / 3.4);
   const line = Math.floor(read * 4), along = (read * 4) % 1;
-  gl.uniform3fv(U('lookAt'), [lerp(-12.0, -7.0, along), lerp(1.6, -1.6, line / 3), 12.0]);
+  const study = [-9.6 + Math.sin(t2 * 0.7) * 0.8, 0.2 + Math.sin(t2 * 1.1) * 0.5, 12.0];
+  const toStudy = smooth(EXP0 - 0.6, EXP0 + 0.4, t2);
+  gl.uniform3fv(U('lookAt'), [lerp(lerp(-12.0, -7.0, along), study[0], toStudy), lerp(lerp(1.6, -1.6, line / 3), study[1], toStudy), 12.0]);
   let blinkT = -1;
   for (const b of ACT.blinks) if (t2 >= b && t2 < b + 0.9) blinkT = t2 - b;
   gl.uniform1f(U('blinkT'), blinkT);
@@ -300,7 +309,11 @@ function drawAbyss(t) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   // the answer it just wrote, hanging in the water beside it
-  ans.style.opacity = smooth(4.8, 6.2, t);
+  ans.style.opacity = smooth(4.8, 6.2, t) * (1 - smooth(EXP0 - 1.4, EXP0 - 0.3, t));
+  const ex = document.getElementById('exp');
+  ex.style.display = t > EXP0 - 0.2 ? '' : 'none';
+  if (t > EXP0 - 0.2) drawExperiments(t - EXP0, t2);
+  drawThought(t);
   WORDS.forEach((w) => { w.style.opacity = 1; });
 
   snow.clearRect(0, 0, W, H);
@@ -311,6 +324,185 @@ function drawAbyss(t) {
   }
   grain(document.getElementById('grain'), t2, 0.6);
 }
+
+// ---- scene 4: the experiments. Four studies, drawn in the water beside the creature.
+const xc = document.getElementById('exp').getContext('2d');
+const VX = 450, VY = 500, VS = 1.45;            // studies are drawn at VS about (VX, VY)
+const PAPER = '#ebe7f7', INKC = '#2a2440', PALE = 'rgba(226,222,255,', CY2 = 'rgba(120,226,249,';
+function partial(c, pts, frac) {
+  let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); seg.push(l); L += l; }
+  let rem = L * clamp(frac); c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) { if (rem >= seg[i-1]) { c.lineTo(pts[i][0], pts[i][1]); rem -= seg[i-1]; }
+    else { const f = rem / seg[i-1]; c.lineTo(lerp(pts[i-1][0], pts[i][0], f), lerp(pts[i-1][1], pts[i][1], f)); break; } }
+}
+function glowStroke(c, col, a, w) { c.strokeStyle = col + (a * 0.22) + ')'; c.lineWidth = w * 3.5; c.stroke(); c.strokeStyle = col + a + ')'; c.lineWidth = w; c.stroke(); }
+function capsulePath(c, x1, y1, x2, y2, r) { const a = Math.atan2(y2 - y1, x2 - x1);
+  c.beginPath(); c.arc(x2, y2, r, a - Math.PI / 2, a + Math.PI / 2); c.arc(x1, y1, r, a + Math.PI / 2, a + 3 * Math.PI / 2); c.closePath(); }
+const inked = (c, fill, w = 2.4) => { c.fillStyle = fill; c.fill(); c.strokeStyle = INKC; c.lineWidth = w; c.stroke(); };
+
+// i. letters fold into two figures that don't quite know how to stand together
+const LETTERS = Array.from({ length: 280 }, (_, i) => {
+  const r = rng(5000 + i), f = i % 2, k = r(); let tx, ty;
+  if (k < 0.2) { const a = r() * 6.283, rr = Math.sqrt(r()) * 30; tx = Math.cos(a) * rr; ty = -282 + Math.sin(a) * rr; }
+  else if (k < 0.78) { ty = lerp(-218, -70, r()); const w = lerp(24, 50, (ty + 218) / 148); tx = (r() - 0.5) * 2 * w; }
+  else { tx = (r() < 0.5 ? -1 : 1) * (8 + r() * 16); ty = -70 + r() * 70; }
+  return { f, tx, ty, sx: 880 + r() * 260, sy: 280 + r() * 420, rot0: r() * 6.28, rot1: (r() - 0.5) * 0.7, delay: r() * 1.8 };
+});
+function studyLetters(v, a) {
+  const lean = [-0.15 * smooth(4.4, 5.2, v) + 0.19 * smooth(6.4, 7.4, v), 0.13 * smooth(4.6, 5.4, v) - 0.22 * smooth(5.9, 6.9, v)];
+  const feet = [[VX - 70, VY + 190], [VX + 70, VY + 190]];
+  const back = smooth(8.5, 9.4, v);
+  for (const L of LETTERS) {
+    const e = easeInOut(clamp((v - 0.2 - L.delay) / 1.9));
+    const [fx, fy] = feet[L.f], la = lean[L.f], cs = Math.cos(la), sn = Math.sin(la);
+    const gx = fx + L.tx * cs - L.ty * sn, gy = fy + L.tx * sn + L.ty * cs;
+    const x = lerp(lerp(L.sx, gx, e), L.sx, back), y = lerp(lerp(L.sy, gy, e), L.sy, back);
+    xc.save(); xc.translate(x, y); xc.rotate(lerp(L.rot0, L.rot1 + la, e)); xc.globalAlpha = a * (1 - back * 0.8);
+    xc.fillStyle = PAPER; xc.fillRect(-10, -7, 20, 14);
+    xc.strokeStyle = 'rgba(70,60,110,0.7)'; xc.lineWidth = 1; xc.beginPath();
+    for (let k = 0; k < 3; k++) { xc.moveTo(-7, -3.5 + k * 3.5); xc.lineTo(k === 2 ? 2 : 7, -3.5 + k * 3.5); } xc.stroke();
+    xc.restore();
+  }
+}
+
+// ii. a heartbeat built from anatomical diagrams; its rhythm slightly wrong, then right
+const HEART = Array.from({ length: 90 }, (_, i) => { const t = i / 89 * 6.2832, x = 16 * Math.pow(Math.sin(t), 3),
+  y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); return [x * 10, y * 10]; })
+  .map(([x, y]) => { const a = -0.32; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; });
+const AORTA = Array.from({ length: 30 }, (_, i) => { const a = Math.PI + i / 29 * Math.PI * 1.15; return [20 + Math.cos(a) * 62, -110 + Math.sin(a) * 62]; });
+const PULM = Array.from({ length: 20 }, (_, i) => { const a = Math.PI * 1.1 + i / 19 * Math.PI * 0.8; return [-40 + Math.cos(a) * 46, -95 + Math.sin(a) * 40]; });
+const BEATS = [1.3, 1.75, 3.0, 3.15, 4.5, ...Array.from({ length: 6 }, (_, k) => 5.3 + k * 0.8)];
+const pulse = (v) => BEATS.reduce((s, b) => s + Math.exp(-Math.pow((v - b) * 9, 2)) * (v >= b - 0.2 ? 1 : 0), 0);
+const ecg = (v) => BEATS.reduce((s, b) => { const d = v - b; return s + 0.15 * Math.exp(-Math.pow((d + 0.16) * 30, 2)) + Math.exp(-Math.pow(d * 70, 2)) - 0.3 * Math.exp(-Math.pow((d - 0.03) * 60, 2)) + 0.25 * Math.exp(-Math.pow((d - 0.25) * 18, 2)); }, 0);
+function studyHeart(v, a) {
+  const sc = 1 + 0.07 * pulse(v), cx = VX, cy = VY - 60;
+  xc.save(); xc.translate(cx, cy); xc.scale(sc, sc); xc.globalAlpha = a;
+  const draw = smooth(0.2, 2.2, v);
+  partial(xc, HEART, draw); glowStroke(xc, PALE, 0.95, 2.4);
+  partial(xc, AORTA, smooth(1.4, 2.8, v)); glowStroke(xc, PALE, 0.85, 2);
+  partial(xc, PULM, smooth(1.8, 3.0, v)); glowStroke(xc, PALE, 0.7, 1.6);
+  // engraved hatching, clipped to the heart
+  if (draw > 0.95) { xc.save(); xc.beginPath(); HEART.forEach(([x, y], i) => i ? xc.lineTo(x, y) : xc.moveTo(x, y)); xc.clip();
+    xc.beginPath(); for (let k = -24; k < 24; k++) { xc.moveTo(k * 11 - 200, 220); xc.lineTo(k * 11 + 200, -220); }
+    xc.strokeStyle = PALE + (0.18 * smooth(2.2, 3.0, v)) + ')'; xc.lineWidth = 1; xc.stroke(); xc.restore(); }
+  xc.restore();
+  // labels, like a plate in an old atlas
+  xc.globalAlpha = a * smooth(2.4, 3.2, v);
+  xc.font = 'italic 20px Baskerville, Georgia, serif'; xc.fillStyle = PALE + '0.75)'; xc.strokeStyle = PALE + '0.4)'; xc.lineWidth = 1;
+  for (const [lx, ly, tx, ty, txt] of [[-90, -70, -300, -150, 'atrium'], [40, 60, 230, 120, 'ventricle'], [60, -150, 240, -210, 'aorta']]) {
+    xc.beginPath(); xc.moveTo(cx + lx, cy + ly); xc.lineTo(cx + tx, cy + ty); xc.stroke(); xc.fillText(txt, cx + tx + (tx < 0 ? -70 : 8), cy + ty + 6); }
+  // the trace
+  xc.globalAlpha = a * smooth(0.8, 1.4, v);
+  const pts = []; for (let k = 0; k <= 240; k++) { const tt = v - 3 + k / 240 * 3; pts.push([VX - 250 + k / 240 * 500, VY + 240 - ecg(tt) * 70]); }
+  partial(xc, pts, 1); glowStroke(xc, CY2, 0.85, 2);
+  xc.globalAlpha = 1;
+}
+
+// iii. a mechanical bird whose wings are staves of sheet music; it flies one loop, falls apart, is rebuilt, and flies
+const PARTS = Array.from({ length: 8 }, (_, j) => { const r = rng(7000 + j); return [(r() - 0.5) * 160, -60 - r() * 80, (r() - 0.5) * 4]; });
+function gear(c, x, y, r, n, rot) { c.beginPath(); for (let k = 0; k <= n * 2; k++) { const a = rot + k / (n * 2) * 6.2832, rr = k % 2 ? r : r * 0.78; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); }
+function wing(c, flap, far) {
+  for (let i = 0; i < 5; i++) { c.beginPath(); const o = i * 6;
+    c.moveTo(-6 + o * 0.3, -16 - o * 0.2);
+    c.quadraticCurveTo(10 + o, -60 - flap * 40 + o, 60 + o * 0.6, -100 - flap * 70 + o * 1.2);
+    glowStroke(c, PALE, far ? 0.4 : 0.9, 1.6); }
+  for (let n = 0; n < 4; n++) { const u = 0.35 + n * 0.17, x = lerp(-4, 62, u), y = lerp(-20, -96 - flap * 70, u * u) + (n % 3) * 5;
+    c.beginPath(); c.ellipse(x, y, 5, 3.6, -0.4, 0, 6.29); c.fillStyle = PALE + (far ? 0.4 : 0.95) + ')'; c.fill();
+    c.beginPath(); c.moveTo(x + 4.5, y); c.lineTo(x + 4.5, y - 18); c.strokeStyle = PALE + (far ? 0.4 : 0.9) + ')'; c.lineWidth = 1.4; c.stroke(); }
+}
+function studyBird(v, a) {
+  const loop = clamp((v - 0.8) / 3.6), s = loop * 6.2832;
+  let x = VX - 40 + 230 * Math.sin(s), y = VY + 40 - 150 * (1 - Math.cos(s));
+  let dx = Math.cos(s), dy = -Math.sin(s) * 0.65;
+  if (v > 7.4) { const k = v - 7.4; x += k * 200; y -= k * k * 70; dx = 1; dy = -0.4 - k * 0.3; }
+  const head = Math.atan2(dy, dx);
+  const tau = v < 4.5 ? 0 : v < 6.0 ? v - 4.5 : v < 7.4 ? 1.5 * (1 - easeInOut((v - 6.0) / 1.4)) : 0;
+  const flap = Math.sin(v * 9) * (tau > 0 ? 0 : 1);
+  xc.globalAlpha = a * smooth(0.0, 0.8, v);
+  const part = (j, fn) => { const [vx, vy, w] = PARTS[j]; xc.save();
+    xc.translate(x + vx * tau, y + vy * tau + 160 * tau * tau); xc.rotate(head + w * tau); xc.scale(1.8, 1.8); fn(); xc.restore(); };
+  part(0, () => wing(xc, Math.sin(v * 9 + 0.6) * (tau > 0 ? 0 : 1), true));
+  part(1, () => { xc.beginPath(); xc.ellipse(0, 0, 48, 26, 0, 0, 6.29); glowStroke(xc, PALE, 0.95, 2.2); });
+  part(2, () => { gear(xc, -12, 2, 13, 8, v * 3); glowStroke(xc, CY2, 0.8, 1.4); });
+  part(3, () => { gear(xc, 14, 6, 9, 6, -v * 4.5); glowStroke(xc, CY2, 0.8, 1.4); });
+  part(4, () => { xc.beginPath(); xc.arc(50, -16, 16, 0, 6.29); glowStroke(xc, PALE, 0.95, 2);
+    xc.beginPath(); xc.moveTo(64, -20); xc.lineTo(84, -13); xc.lineTo(64, -8); glowStroke(xc, PALE, 0.95, 1.8);
+    xc.beginPath(); xc.arc(54, -19, 2.6, 0, 6.29); xc.fillStyle = PALE + '1)'; xc.fill(); });
+  part(5, () => { for (let k = -1; k <= 1; k++) { xc.beginPath(); xc.moveTo(-46, 0); xc.lineTo(-82, k * 12 - 4); glowStroke(xc, PALE, 0.85, 1.6); } });
+  part(6, () => wing(xc, flap, false));
+  xc.globalAlpha = 1;
+}
+
+// iv. two old hands holding each other; it studies them from every angle and can't find the mechanism
+function hands(c, squeeze) {
+  const L = [-1, 1];
+  for (const s of L) { c.beginPath(); c.roundRect(s < 0 ? -250 : 60, -78, 190, 165, 60); inked(c, PAPER); }
+  // veins and spots on the backs of the hands
+  for (const s of L) { c.beginPath(); for (let k = 0; k < 3; k++) { const x0 = s * (230 - k * 20);
+      c.moveTo(x0, -40 + k * 30); c.bezierCurveTo(s * 190, -50 + k * 34, s * 150, -20 + k * 30, s * 100, -30 + k * 28); }
+    c.strokeStyle = 'rgba(150,130,200,0.55)'; c.lineWidth = 2; c.stroke();
+    for (let k = 0; k < 6; k++) { const r = rng(900 + k + (s > 0 ? 10 : 0)); c.beginPath(); c.arc(s * (120 + r() * 110), -50 + r() * 110, 3 + r() * 4, 0, 6.29); c.fillStyle = 'rgba(190,160,180,0.45)'; c.fill(); } }
+  // thumbs
+  capsulePath(c, -90, -60, -10, -118, 22); inked(c, PAPER);
+  capsulePath(c, 90, -50, 20, -108, 21); inked(c, PAPER);
+  // interlaced fingers, over and under
+  const fingers = [];
+  for (let k = 0; k < 4; k++) fingers.push([-1, -54 + k * 40]);
+  for (let k = 0; k < 4; k++) fingers.push([1, -34 + k * 40]);
+  fingers.sort((p, q) => p[1] - q[1]);
+  fingers.forEach(([s, y], i) => { const len = (138 - Math.abs(y + 10) * 0.25) * (1 - squeeze * 0.04);
+    const x1 = s * 70, x2 = -s * (len - 70); capsulePath(c, x1, y, x2, y + s * 6, 17); inked(c, PAPER);
+    for (const kx of [0.45, 0.75]) { const kx2 = lerp(x1, x2, kx); c.beginPath(); c.moveTo(kx2 - 3, y - 9); c.quadraticCurveTo(kx2 + 4 * s, y, kx2 - 3, y + 9); c.strokeStyle = 'rgba(42,36,64,0.5)'; c.lineWidth = 1.4; c.stroke(); } });
+}
+function studyHands(v, a) {
+  const squeeze = 0.5 + 0.5 * Math.sin(v * 1.6);
+  // ghosts: the same hands from many angles, the way it studies them
+  for (let g = 0; g < 9; g++) { const ph = v * 0.5 + g * 0.7;
+    xc.save(); xc.translate(VX + Math.sin(ph) * 60, VY - 20 + Math.cos(ph * 0.8) * 30); xc.rotate(Math.sin(ph * 0.6) * 0.5); xc.scale(0.92 * Math.cos(Math.sin(ph) * 1.1), 0.92);
+    xc.globalAlpha = a * 0.09 * smooth(1.2, 2.6, v); hands(xc, squeeze); xc.restore(); }
+  xc.save(); xc.translate(VX, VY - 20); xc.scale(0.92, 0.92); xc.globalAlpha = a * smooth(0.0, 1.0, v); hands(xc, squeeze); xc.restore();
+  // measurements that find nothing
+  const m = smooth(3.2, 4.0, v) * a; xc.globalAlpha = m;
+  xc.strokeStyle = CY2 + '0.6)'; xc.lineWidth = 1.2; xc.setLineDash([6, 6]);
+  for (const [x, y, r] of [[VX - 30, VY - 70, 26], [VX + 40, VY + 5, 30], [VX - 60, VY + 40, 22]]) { xc.beginPath(); xc.arc(x, y, r, 0, 6.29); xc.stroke(); }
+  xc.beginPath(); xc.moveTo(VX - 230, VY + 130); xc.lineTo(VX + 230, VY + 130); xc.stroke(); xc.setLineDash([]);
+  xc.font = 'italic 20px Baskerville, Georgia, serif'; xc.fillStyle = CY2 + '0.85)';
+  xc.fillText('grip  —  ?', VX + 70, VY - 120);
+  xc.fillText('pressure  —  ?', VX + 110, VY + 70);
+  xc.globalAlpha = smooth(5.2, 6.0, v) * a; xc.fillText('mechanism  —  not found', VX - 120, VY + 165);
+  xc.globalAlpha = 1;
+}
+
+const STUDIES = [studyLetters, studyHeart, studyBird, studyHands];
+function drawExperiments(e, t2) {
+  xc.clearRect(0, 0, W, H);
+  const k = Math.floor(e / VIG); if (e < 0 || k > 3) return;
+  const v = e - k * VIG, a = smooth(0, 0.6, v) * (1 - smooth(8.7, 9.5, v));
+  const vq = Math.floor(v * 12) / 12;                  // drawn on twos, like the creature
+  xc.save(); xc.translate(VX, VY); xc.scale(VS, VS); xc.translate(-VX, -VY);
+  STUDIES[k](vq, a);
+  xc.restore();
+}
+
+// its thoughts, in the same voice as its reply: abyss-relative [start, end, text]
+const THOUGHTS = [
+  [6.6, 8.8, 'i wrote that.'], [9.0, 11.2, "i don't know what it means."],
+  ...[["maybe it's made of words.", 'close. not quite.'], ["maybe it's a rhythm.", 'steady now. is that it?'],
+      ["maybe it's a song.", "it flew. it still isn't it."], ["maybe it's in the hands.", "i can see all of it. i can't find it."]]
+    .flatMap(([a, b], k) => [[EXP0 + k * VIG + 0.8, EXP0 + k * VIG + 4.2, a], [EXP0 + k * VIG + 5.4, EXP0 + k * VIG + 9.0, b]]),
+];
+const thoughtEl = document.getElementById('thought');
+let thoughtNow = -1;
+function drawThought(t) {
+  const i = THOUGHTS.findIndex(([a, b]) => t >= a && t < b);
+  if (i !== thoughtNow) { thoughtNow = i;
+    thoughtEl.innerHTML = i < 0 ? '' : THOUGHTS[i][2].split(' ').map((w) => `<span>${w}</span>`).join(' '); }
+  if (i < 0) return;
+  const [a, b] = THOUGHTS[i], spans = [...thoughtEl.querySelectorAll('span')];
+  const out = 1 - smooth(b - 0.6, b, t);
+  spans.forEach((sp, k) => { sp.style.opacity = smooth(a + k * 0.16, a + k * 0.16 + 0.35, t) * out; });
+}
+
 // ---- the film: title, the chat (scene 1), the descent (scene 2), the creature (scene 3) ----
 const TITLE = 4.6;                                  // title card over black
 const DIVE = 9.0, DESC = 10.2, ABYSS = 18.2;        // chat-relative: push into the text, descent, the deep
