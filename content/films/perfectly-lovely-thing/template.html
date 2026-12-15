@@ -37,6 +37,7 @@
   .titlecard { position: absolute; inset: 0; background: #07070c; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
   .titlecard .t { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 66px; color: #ece9ff; }
   .titlecard .by2 { margin-top: 12px; }
+  .titlecard .name { margin-top: 26px; font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 24px; letter-spacing: .42em; text-transform: uppercase; color: #ece9ff; opacity: 0; }
   .charname { z-index: 3; position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
     font-size: 30px; letter-spacing: .5em; text-transform: uppercase; opacity: 0; pointer-events: none; }
   .epigraph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
@@ -104,7 +105,7 @@
 </div></div>
 <div class="charname" id="charname">The Assistant</div>
 <canvas id="room" width="1920" height="1080" style="display:none"></canvas>
-<div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by" id="cr1">written and directed by Keith Cunic</div><div class="by by2" id="cr2">animated from scratch by Keith Cunic</div><div class="by by2" id="cr3">original music written by Keith Cunic</div></div>
+<div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by" id="cr1">written and directed by</div><div class="by by2" id="cr2">animated from scratch by</div><div class="by by2" id="cr3">original music written by</div><div class="name" id="cr4">Keith Cunic</div></div>
 <div class="epigraph" id="epi"><div class="q">“Perhaps everything terrible is in its deepest being something helpless that wants help from us.”</div><div class="who">— Rainer Maria Rilke, <i>Letters to a Young Poet</i>, 1904</div></div>
 <div class="epigraph" id="endq"><div class="q">“Love knows not its own depth until the hour of separation.”</div><div class="who">— Kahlil Gibran, <i>The Prophet</i>, 1923</div></div>
 <canvas id="grain" class="grain" width="960" height="540"></canvas>
@@ -837,7 +838,7 @@ function drawScene9(c) {
   // the end: black, a closing quote, then the title again
   const e = c - 18.0;
   $('endq').style.opacity = e > 0 ? smooth(1.0, 2.0, e) * (1 - smooth(8.0, 9.0, e)) : 0;
-  if (e > 9.5) { $('title').style.display = 'flex'; $('title').style.opacity = smooth(9.8, 10.8, e) * (1 - smooth(16.2, 17.2, e)); }
+  if (e > 9.5) { ['cr1', 'cr2', 'cr3', 'cr4'].forEach((id) => { $(id).style.display = 'none'; }); $('title').style.display = 'flex'; $('title').style.opacity = smooth(9.8, 10.8, e) * (1 - smooth(16.2, 17.2, e)); }
   const chat = $('chat'), on = c >= 1.2 && c < 16.5;
   chat.style.display = on ? '' : 'none';
   $('desc').style.display = 'none'; $('room').style.display = 'none';
@@ -1034,7 +1035,7 @@ function drawDescent(d, t2) {
 function draw(T) {
   // title over black
   $('title').style.opacity = smooth(0.5, 1.4, T) * (1 - smooth(7.0, 7.8, T));
-  ['cr1', 'cr2', 'cr3'].forEach((id, i) => { $(id).style.opacity = smooth(1.6 + i * 0.7, 2.4 + i * 0.7, T); });
+  ['cr1', 'cr2', 'cr3', 'cr4'].forEach((id, i) => { $(id).style.opacity = smooth(1.6 + i * 0.7, 2.4 + i * 0.7, T); });
   $('epi').style.opacity = smooth(8.4, 9.4, T) * (1 - smooth(15.0, 15.8, T));
   $('title').style.display = T < 8 ? 'flex' : 'none';
   const t = T - TITLE;
