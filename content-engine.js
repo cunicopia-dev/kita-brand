@@ -10,6 +10,7 @@
  *   node content-engine.js --fps=60               # Custom FPS (default: 30)
  *   node content-engine.js --proof                # 720p, 24 fps working cut (-proof.mp4); final renders omit it
  *   node content-engine.js --keep                 # leave the queue item in place after rendering
+ *   node content-engine.js --workers=6            # render a stepped-clock video in N parallel slices, then join them
  *
  * Workflow:
  *   1. Register your content type in CONTENT_TYPES below
@@ -39,6 +40,9 @@ const FPS_ARG = process.argv.find(a => a.startsWith('--fps='));
 // exposes window.KITA_PROOF = 2/3 so heavy templates can shrink their GPU canvases to match.
 const PROOF = process.argv.includes('--proof');
 const KEEP = process.argv.includes('--keep');
+const WORKERS_ARG = process.argv.find(a => a.startsWith('--workers='));
+let LAUNCH = null;   // browser launch options, reused by parallel workers (one browser each)
+const WORKERS = WORKERS_ARG ? Math.max(1, parseInt(WORKERS_ARG.split('=')[1], 10)) : 1;
 const PROOF_SCALE = 2 / 3;
 const FPS = FPS_ARG ? parseInt(FPS_ARG.split('=')[1], 10) : PROOF ? 24 : 30;
 const CRF = 18;
@@ -130,18 +134,7 @@ async function renderVideo(page, outputPath, width, height, duration) {
   const totalFrames = Math.round(FPS * duration);
   const frameInterval = 1000 / FPS;
 
-  const ffmpeg = spawn('ffmpeg', [
-    '-y',
-    '-f', 'image2pipe',
-    '-framerate', String(FPS),
-    '-i', '-',
-    '-c:v', 'libx264',
-    '-preset', 'slow',
-    '-crf', String(CRF),
-    '-pix_fmt', 'yuv420p',
-    '-movflags', '+faststart',
-    outputPath
-  ], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const ffmpeg = spawnEncoder(outputPath);
 
   const startTime = Date.now();
 
@@ -179,6 +172,73 @@ async function renderVideo(page, outputPath, width, height, duration) {
   const size = (fs.statSync(outputPath).size / 1024).toFixed(1);
   const captureTime = ((Date.now() - startTime) / 1000).toFixed(1);
   console.log(`   ✅ MP4: ${outputPath} (${size} KB, ${captureTime}s)`);
+}
+
+function spawnEncoder(outputPath) {
+  return spawn('ffmpeg', [
+    '-y',
+    '-f', 'image2pipe',
+    '-framerate', String(FPS),
+    '-i', '-',
+    '-c:v', 'libx264',
+    '-preset', 'slow',
+    '-crf', String(CRF),
+    '-pix_fmt', 'yuv420p',
+    '-movflags', '+faststart',
+    outputPath
+  ], { stdio: ['pipe', 'ignore', 'ignore'] });
+}
+
+const encoderDone = (ff) => new Promise((resolve, reject) => {
+  ff.on('close', code => code === 0 ? resolve() : reject(new Error(`ffmpeg error: ${code}`)));
+  ff.on('error', reject);
+});
+
+/**
+ * Parallel render for stepped-clock templates: every frame is a pure function
+ * of t, so the film is cut into WORKERS contiguous slices, each rendered by its
+ * own page into its own segment, and the segments are joined without
+ * re-encoding. Returns false if the template has no stepped clock.
+ */
+async function renderVideoParallel(newPage, url, outputPath, duration) {
+  const totalFrames = Math.round(FPS * duration);
+  const per = Math.ceil(totalFrames / WORKERS);
+  const startTime = Date.now();
+  let done = 0, lastPct = -1;
+  const tick = () => { const pct = Math.floor((++done / totalFrames) * 100); if (pct !== lastPct && pct % 5 === 0) { lastPct = pct; process.stdout.write(`\r   Capturing... ${pct}%`); } };
+  const segs = [];
+  const work = Array.from({ length: WORKERS }, async (_, k) => {
+    const a = k * per, b = Math.min(totalFrames, a + per);
+    if (a >= b) return;
+    const seg = `${outputPath}.part${String(k).padStart(2, '0')}.mp4`;
+    segs[k] = seg;
+    const { page, close } = await newPage();
+    await page.goto(url);
+    await page.waitForTimeout(500);
+    if (!(await page.evaluate(() => typeof window.kitaFrame === 'function'))) { await close(); throw new Error('NOT_STEPPED'); }
+    const ff = spawnEncoder(seg);
+    const finished = encoderDone(ff);
+    for (let f = a; f < b; f++) {
+      await page.evaluate(t => window.kitaFrame(t), f / FPS);
+      const shot = await page.screenshot(PROOF ? { type: 'jpeg', quality: 92 } : { type: 'png' });
+      if (!ff.stdin.write(shot)) await new Promise(r => ff.stdin.once('drain', r));
+      tick();
+    }
+    ff.stdin.end();
+    await finished;
+    await close();
+  });
+  try { await Promise.all(work); }
+  catch (err) { for (const s of segs) if (s && fs.existsSync(s)) fs.unlinkSync(s); if (err.message === 'NOT_STEPPED') return false; throw err; }
+  process.stdout.write(`\r   Capturing... 100%\n`);
+  const list = `${outputPath}.parts.txt`;
+  fs.writeFileSync(list, segs.filter(Boolean).map(s => `file '${s.replace(/'/g, "'\\''")}'`).join('\n'));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', outputPath]);
+  for (const s of segs) if (s) fs.unlinkSync(s);
+  fs.unlinkSync(list);
+  const size = (fs.statSync(outputPath).size / 1024).toFixed(1);
+  console.log(`   ✅ MP4: ${outputPath} (${size} KB, ${((Date.now() - startTime) / 1000).toFixed(1)}s, ${WORKERS} workers)`);
+  return true;
 }
 
 /**
@@ -397,6 +457,17 @@ async function processItem(browser, contentType, config, queueFile) {
 
     if (duration === 0) {
       await renderStatic(page, outputPath, width, height);
+    } else if (WORKERS > 1 && await page.evaluate(() => typeof window.kitaFrame === 'function')) {
+      // one browser per worker: a shared browser process serializes every screenshot
+      const newPage = async () => {
+        const b = await chromium.launch(LAUNCH);
+        const ctx = await b.newContext({ viewport: { width, height }, deviceScaleFactor: PROOF ? PROOF_SCALE : 1 });
+        const pg = await ctx.newPage();
+        if (PROOF) await pg.addInitScript((s) => { window.KITA_PROOF = s; }, PROOF_SCALE);
+        return { page: pg, close: () => b.close() };
+      };
+      await renderVideoParallel(newPage, `file://${tempHtmlPath}`, outputPath, effDuration);
+      if (data.audio || data.vo1) await mixAudio(outputPath, data, effDuration, vo);
     } else {
       await renderVideo(page, outputPath, width, height, effDuration);
       if (data.audio || data.vo1) await mixAudio(outputPath, data, effDuration, vo);
@@ -477,7 +548,8 @@ async function main() {
   // KITA_BRAND_GPU=1 asks Chromium for the hardware GPU (Metal via ANGLE on
   // macOS) instead of software GL, for shader-heavy video templates.
   const gpuArgs = process.env.KITA_BRAND_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [];
-  const browser = await chromium.launch({ headless: !HEADED, args: gpuArgs });
+  LAUNCH = { headless: !HEADED, args: gpuArgs };
+  const browser = await chromium.launch(LAUNCH);
 
   let totalProcessed = 0;
 

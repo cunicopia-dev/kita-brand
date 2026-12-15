@@ -74,7 +74,7 @@ node content-engine.js --fps=60         # custom framerate (default 30)
 
 ### Proof renders
 
-`node content-engine.js <type> --proof` renders a working cut at 720p and 24 fps to `rendered/<name>-proof.mp4`, for watching while iterating. Final renders omit the flag and come out at full size and 30 fps. Proof mode also sets `window.KITA_PROOF` (2/3), so a heavy WebGL template can size its canvas backing store to match (CSS keeps the canvas at full layout size). `--keep` leaves the queue item in place, so you can re-render without recreating the JSON.
+`node content-engine.js <type> --proof` renders a working cut at 720p and 24 fps to `rendered/<name>-proof.mp4`, for watching while iterating. Final renders omit the flag and come out at full size and 30 fps. Proof mode also sets `window.KITA_PROOF` (2/3), so a heavy WebGL template can size its canvas backing store to match (CSS keeps the canvas at full layout size). `--workers=N` renders a stepped-clock video in N parallel slices (one browser each) and joins them without re-encoding; on an M4 Pro, `--workers=10` rendered a 149 s proof in about a minute. `--keep` leaves the queue item in place, so you can re-render without recreating the JSON.
 
 ### Stepped clock (heavy video templates)
 

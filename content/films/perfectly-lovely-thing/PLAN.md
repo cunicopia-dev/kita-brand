@@ -82,3 +82,12 @@ This needs new instruments in `score.py`: a music box (a plucked comb with inhar
 - **Chat to creature:** zoom into the assistant's face (the smiling avatar) in the chat, then zoom out to reveal that the face is the mask the creature holds up. That beat should make it plain what the creature is.
 - **The stare runs long:** the creature reading its own text takes too long, and the intent isn't clear yet. It may need additional scenes to land.
 - **Tooling, once the film is done:** look at real tools to speed up the workflow (previewing, scrubbing, rendering sections) so heavy scenes don't push me into shortcuts.
+
+## Revision notes (Keith, 2026-12-14, after the 74 s proof)
+
+- **Score:** use Keith's own track *Low Light II* (in ~/Downloads) as the score, cut to the film's length. Add the credit ORIGINAL MUSIC WRITTEN BY KEITH CUNIC to the title card.
+- **Scene 1 is too fast to read:** the push into the assistant's answer starts before most people have read it. Hold on the finished answer longer before the zoom.
+- **The creature reacts too soon:** once we reach it, it starts reacting to the text too quickly. Give it a beat to just read first.
+- Otherwise "decent actually". Keith hasn't seen the four research phases in motion yet; the full 149 s proof is the first cut that includes them.
+- **Title card runs short:** hold it longer; people need time to read all three lines.
+- **Epigraph:** add a quote on black between the title and the chat. Proposed: Rilke, *Letters to a Young Poet*: "Perhaps everything terrible is in its deepest being something helpless that wants help from us." Confirmed by Keith; attribution line: "— Rainer Maria Rilke, Letters to a Young Poet, 1904".
