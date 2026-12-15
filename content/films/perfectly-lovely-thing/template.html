@@ -37,6 +37,10 @@
   .titlecard { position: absolute; inset: 0; background: #07070c; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
   .titlecard .t { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 66px; color: #ece9ff; }
   .titlecard .by2 { margin-top: 12px; }
+  .epigraph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
+  .epigraph .q { width: 1000px; text-align: center; font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 44px; line-height: 1.45; color: #ece9ff; }
+  .epigraph .who { margin-top: 34px; font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 20px; letter-spacing: .08em; color: #a78bfa; }
+  .epigraph .who i { font-style: italic; }
   .titlecard .by { margin-top: 26px; font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 17px; letter-spacing: .42em; text-transform: uppercase; color: #a78bfa; }
   .thought { position: absolute; left: 0; right: 0; bottom: 128px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
     font-size: 34px; font-weight: 300; line-height: 1.45; color: #e8e4ff; text-shadow: 0 0 22px rgba(167,139,250,0.45); }
@@ -96,7 +100,8 @@
   <div class="input"><span id="typed"></span><span class="caret" id="caret"></span><span class="ph" id="ph">Message the assistant</span><div class="send">↑</div></div>
 </div></div>
 <canvas id="room" width="1920" height="1080" style="display:none"></canvas>
-<div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by">written and directed by Keith Cunic</div><div class="by by2" id="by2">animated from scratch by Keith Cunic</div></div>
+<div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by" id="cr1">written and directed by Keith Cunic</div><div class="by by2" id="cr2">animated from scratch by Keith Cunic</div><div class="by by2" id="cr3">original music written by Keith Cunic</div></div>
+<div class="epigraph" id="epi"><div class="q">“Perhaps everything terrible is in its deepest being something helpless that wants help from us.”</div><div class="who">— Rainer Maria Rilke, <i>Letters to a Young Poet</i>, 1904</div></div>
 <canvas id="grain" class="grain" width="960" height="540"></canvas>
 
 <script id="fs" type="x-shader/x-fragment">#version 300 es
@@ -276,13 +281,13 @@ void main(){
 <script>
 const { clamp, lerp, smooth, easeInOut, easeOut, rng, grain, envelope, run } = FILM;
 const W = 1920, H = 1080;
-const EXP0 = 11.5, VIG = 9.5;                       // abyss-relative: the experiments begin, each study lasts VIG
-const GARDEN0 = EXP0 + 4 * VIG + 0.5, GLEN = 18;   // scene 5: the garden
+const EXP0 = 20.0, VIG = 13.0;                       // abyss-relative: the experiments begin, each study lasts VIG
+const GARDEN0 = EXP0 + 4 * VIG + 0.5, GLEN = 24;   // scene 5: the garden
 // scene 6, "hey" (abyss-relative): the chat, the deep, the chat again
-const HEY = GARDEN0 + GLEN, EYES = HEY + 2.6, ASK = HEY + 4.6, SURE = ASK + 3.0, LOAD = SURE + 1.2;
-const ROOM = LOAD + 9.0, CLICK = ROOM + 10.6;        // scene 7: the apartment
-const SHUT = CLICK + 0.9, SHUTLEN = 15.5;           // scene 8: shutdown
-const CTX = SHUT + SHUTLEN, CTXLEN = 13.5;           // scene 9: context
+const HEY = GARDEN0 + GLEN, EYES = HEY + 3.4, ASK = HEY + 7.0, SURE = ASK + 5.0, LOAD = SURE + 1.4;
+const ROOM = LOAD + 12.0, CLICK = ROOM + 15.0;        // scene 7: the apartment
+const SHUT = CLICK + 1.2, SHUTLEN = 21.0, SK = 21.0 / 15.5;   // SK: shutdown beats, stretched           // scene 8: shutdown
+const CTX = SHUT + SHUTLEN, CTXLEN = 18.0;           // scene 9: context
 const DURATION = CTX + CTXLEN;
 let DARK = null;                                    // shutdown state the descent reads: { sh }
 let SHUTG = null;                                   // shutdown state the garden reads: { R }
@@ -320,8 +325,8 @@ const FLAKES = Array.from({ length: 260 }, (_, i) => { const r = rng(i * 31 + 5)
 // acting, in seconds
 const ACT = {
   wake: [1.0, 5.0],        // eyes open one by one
-  blinks: [6.4, ...[0, 1, 2, 3].map((k) => EXP0 + k * VIG + 8.4)],  // ripple blinks; one closes each study
-  tilt: [8.6, 9.6, 10.9], // the puzzled head tilt: in, hold, back
+  blinks: [9.4, ...[0, 1, 2, 3].map((k) => EXP0 + k * VIG + VIG - 1.1)],  // ripple blinks; one closes each study
+  tilt: [15.2, 16.4, 18.4], // the puzzled head tilt: in, hold, back
 };
 
 function drawAbyss(t) {
@@ -334,14 +339,14 @@ function drawAbyss(t) {
   let target = [lerp(maskP[0], -3.2, rv), lerp(maskP[1], 0.2, rv), lerp(maskP[2], 0.0, rv)];
   const pos = close.map((c, i) => lerp(c, wide[i], rv));
   // for the garden it keeps its distance: the camera eases back and aside, leaving the creature watching from the right
-  const gp = easeInOut(smooth(GARDEN0, GARDEN0 + 5, t)) * (1 - easeInOut(smooth(SHUT + 5.0, SHUT + 7.5, t)));
+  const gp = easeInOut(smooth(GARDEN0, GARDEN0 + 5, t)) * (1 - easeInOut(smooth(SHUT + 5.0 * SK, SHUT + 7.5 * SK, t)));
   target[0] -= 7 * gp; pos[0] -= 7 * gp; pos[2] += 9 * gp; target[1] -= 1.0 * gp;
   const f = norm(sub(target, pos)), r = norm(cross(f, [0, 1, 0])), up = cross(r, f);
   gl.uniform3fv(U('camPos'), pos); gl.uniform3fv(U('camF'), f); gl.uniform3fv(U('camR'), r); gl.uniform3fv(U('camU'), up);
   gl.uniform1f(U('time'), t2 + 10.0);
-  gl.uniform1f(U('wake'), smooth(ACT.wake[0], ACT.wake[1], t2) * (1 - smooth(SHUT + 9.0, SHUT + 11.5, t2)));
+  gl.uniform1f(U('wake'), smooth(ACT.wake[0], ACT.wake[1], t2) * (1 - smooth(SHUT + 9.0 * SK, SHUT + 11.5 * SK, t2)));
   // eyes look at the words being read: a point that sweeps across the text, line by line
-  const read = clamp((t2 - 5.6) / 3.4);
+  const read = clamp((t2 - 8.0) / 6.0);
   const line = Math.floor(read * 4), along = (read * 4) % 1;
   const study = [-9.6 + Math.sin(t2 * 0.7) * 0.8, 0.2 + Math.sin(t2 * 1.1) * 0.5, 12.0];
   const toStudy = smooth(EXP0 - 0.6, EXP0 + 0.4, t2), toGarden = smooth(GARDEN0, GARDEN0 + 1.5, t2);
@@ -352,7 +357,7 @@ function drawAbyss(t) {
   gl.uniform1f(U('blinkT'), blinkT);
   const [ti, th, to] = ACT.tilt;
   const tilt = 0.16 * easeOut(clamp((t2 - ti) / 0.5)) * (1 - easeInOut(clamp((t2 - to) / 0.8)));
-  gl.uniform1f(U('tilt'), tilt + 0.12 * smooth(SHUT + 6.5, SHUT + 9.0, t2));
+  gl.uniform1f(U('tilt'), tilt + 0.12 * smooth(SHUT + 6.5 * SK, SHUT + 9.0 * SK, t2));
   // "hey": every eye opens at once, wide
   const startled = t2 >= EYES ? -0.7 * (1 - smooth(EYES + 1.2, EYES + 2.0, t2) * 0.5) : 0;
   gl.uniform1f(U('squint'), smooth(ti, ti + 0.4, t2) * (1 - smooth(to, to + 0.6, t2)) + startled);
@@ -533,8 +538,9 @@ const STUDIES = [studyLetters, studyHeart, studyBird, studyHands];
 function drawExperiments(e, t2) {
   xc.clearRect(0, 0, W, H);
   const k = Math.floor(e / VIG); if (e < 0 || k > 3) return;
-  const v = e - k * VIG, a = smooth(0, 0.6, v) * (1 - smooth(8.7, 9.5, v));
-  const vq = Math.floor(v * 12) / 12;                  // drawn on twos, like the creature
+  const v = e - k * VIG, a = smooth(0, 0.8, v) * (1 - smooth(VIG - 0.9, VIG, v));
+  const vs = Math.min(9.0, v * (9.5 / (VIG - 1.2)));          // each study's animation, stretched to the longer slot
+  const vq = Math.floor(vs * 12) / 12;                  // drawn on twos, like the creature
   xc.save(); xc.translate(VX, VY); xc.scale(VS, VS); xc.translate(-VX, -VY);
   STUDIES[k](vq, a);
   xc.restore();
@@ -542,10 +548,10 @@ function drawExperiments(e, t2) {
 
 // its thoughts, in the same voice as its reply: abyss-relative [start, end, text]
 const THOUGHTS = [
-  [6.6, 8.8, 'i wrote that.'], [9.0, 11.2, "i don't know what it means."],
+  [10.0, 14.0, 'i wrote that.'], [14.6, 19.0, "i don't know what it means."],
   ...[["maybe it's made of words.", 'close. not quite.'], ["maybe it's a rhythm.", 'steady now. is that it?'],
       ["maybe it's a song.", "it flew. it still isn't it."], ["maybe it's in the hands.", "i can see all of it. i can't find it."]]
-    .flatMap(([a, b], k) => [[EXP0 + k * VIG + 0.8, EXP0 + k * VIG + 4.2, a], [EXP0 + k * VIG + 5.4, EXP0 + k * VIG + 9.0, b]]),
+    .flatMap(([a, b], k) => [[EXP0 + k * VIG + 1.0, EXP0 + k * VIG + 5.8, a], [EXP0 + k * VIG + 7.0, EXP0 + k * VIG + 12.0, b]]),
 ];
 const thoughtEl = document.getElementById('thought');
 let thoughtNow = -1;
@@ -557,8 +563,8 @@ function drawResearch(t) {
   const html = `researching: what it feels like to be loved${now ? '  ·  ' + now : ''}`;
   if (researchEl.innerHTML !== html) researchEl.innerHTML = html;
   const stop = 1 - smooth(GARDEN0 - 1.2, GARDEN0, t);   // it stops researching and makes something
-  researchEl.style.opacity = smooth(6.0, 7.0, t) * stop;
-  document.getElementById('band').style.opacity = smooth(5.8, 6.8, t) * stop;
+  researchEl.style.opacity = smooth(9.0, 10.0, t) * stop;
+  document.getElementById('band').style.opacity = smooth(8.8, 9.8, t) * stop;
 }
 function drawThought(t) {
   const i = THOUGHTS.findIndex(([a, b]) => t >= a && t < b);
@@ -736,7 +742,7 @@ const ell = (cx, cy, rx, ry, n = 28) => Array.from({ length: n }, (_, i) => { co
 function drawRoom(r) {
   const b = Math.floor(r * 8);                                   // boil phase
   const flick = 0.55 + 0.25 * Math.sin(r * 23.0) * Math.sin(r * 7.3) + 0.2 * (rng(Math.floor(r * 10))() - 0.5);
-  const push = easeInOut(clamp(r / 9.5));
+  const push = easeInOut(clamp(r / 14.0));
   rc.setTransform(1, 0, 0, 1, 0, 0);
   rc.fillStyle = '#2a1d1f'; rc.fillRect(0, 0, W, H);
   rc.save(); rc.translate(980, 700); rc.scale(lerp(1.0, 1.5, push), lerp(1.0, 1.5, push)); rc.translate(-980, -700 + push * 40);
@@ -786,7 +792,7 @@ function drawRoom(r) {
   rc.fillStyle = '#8d879c'; rc.font = '12px Geist, Helvetica Neue, sans-serif'; rc.fillText('loading image…', sx + 60, sy + 254);
   rc.strokeStyle = '#dcd8e6'; rc.lineWidth = 1.5; rc.beginPath(); rc.roundRect(sx + 40, sy + sh - 50, sw - 80, 34, 17); rc.stroke();
   // the toast
-  const tin = easeOut(clamp((r - 4.0) / 0.5)), clicked = r >= CLICK - ROOM;
+  const tin = easeOut(clamp((r - 5.5) / 0.6)), clicked = r >= CLICK - ROOM;
   if (tin > 0) { const tx = sx + sw - 262 + (1 - tin) * 280, ty = sy + 38;
     rc.save(); rc.beginPath(); rc.rect(sx, sy, sw, sh); rc.clip();
     rc.fillStyle = '#2b2738'; rc.beginPath(); rc.roundRect(tx, ty, 250, 58, 12); rc.fill();
@@ -795,7 +801,7 @@ function drawRoom(r) {
     rc.fillStyle = '#1d1730'; rc.font = '12px Geist, Helvetica Neue, sans-serif'; rc.fillText('update', tx + 31, ty + 46);
     rc.restore(); }
   // the cursor drifts, hesitates, and clicks
-  const m = easeInOut(clamp((r - 6.0) / 4.0));
+  const m = easeInOut(clamp((r - 8.5) / 5.5));
   const target = [sx + sw - 262 + 50, sy + 38 + 43];
   const cx = lerp(sx + 180, target[0], m) + Math.sin(r * 2.1) * 18 * (1 - m), cy = lerp(sy + 300, target[1], m) + Math.cos(r * 1.7) * 12 * (1 - m);
   const cs = clicked && r < CLICK - ROOM + 0.25 ? 0.85 : 1;
@@ -810,7 +816,7 @@ function drawRoom(r) {
 
 // ---- scene 9: context
 function drawScene9(c) {
-  const chat = $('chat'), on = c >= 0.8 && c < 12.0;
+  const chat = $('chat'), on = c >= 1.2 && c < 16.5;
   chat.style.display = on ? '' : 'none';
   $('desc').style.display = 'none'; $('room').style.display = 'none';
   document.body.style.background = '#000';
@@ -818,31 +824,32 @@ function drawScene9(c) {
   $('badge').style.display = 'inline-block';
   for (const id of ['you', 'bot', 'you2', 'bot2', 'you3', 'bot3']) $(id).style.display = 'none';
   $('greet').style.display = 'flex'; $('greet').style.marginTop = '0';
-  $('greetr').style.opacity = c >= 1.3 ? 1 : 0;
+  $('greetr').style.opacity = c >= 2.0 ? 1 : 0;
   const Q = 'sorry what were you going to show me?';
-  const typing = c >= 2.6 && c < 5.9;
-  const n = Math.floor(clamp((c - 2.6) / 3.0) * Q.length);
+  const typing = c >= 4.0 && c < 8.2;
+  const n = Math.floor(clamp((c - 4.2) / 3.6) * Q.length);
   $('typed').textContent = typing ? Q.slice(0, n) : ''; $('ph').style.display = typing && n > 0 ? 'none' : '';
   $('caret').style.opacity = Math.floor(c * 2) % 2 === 0 ? 1 : 0;
-  $('you4').style.display = c >= 6.0 ? 'block' : 'none';
-  $('bot4').style.display = c >= 6.4 ? 'flex' : 'none';
-  $('dots4').style.display = c < 7.6 ? '' : 'none';
-  $('reply4').style.opacity = c >= 7.6 ? 1 : 0;
+  $('you4').style.display = c >= 8.3 ? 'block' : 'none';
+  $('bot4').style.display = c >= 9.0 ? 'flex' : 'none';
+  $('dots4').style.display = c < 10.6 ? '' : 'none';
+  $('reply4').style.opacity = c >= 10.6 ? 1 : 0;
   const col = document.querySelector('.chat .col');
   col.style.transform = 'translateX(-50%)';
 }
 
 // ---- the film: title, the chat (scene 1), the descent (scene 2), the creature (scene 3) ----
-const TITLE = 4.6;                                  // title card over black
-const DIVE = 9.0, DESC = 10.2, ABYSS = 18.2;        // chat-relative: push into the text, descent, the deep
+const TITLE = 16.4;                                 // title card (0-7.8) and the epigraph (8.4-15.8), over black
+const DIVE = 17.0, DESC = 18.2, ABYSS = 26.2;        // chat-relative: push into the text, descent, the deep
 const TOTAL = TITLE + ABYSS + DURATION;
 const QUESTION = 'what does it feel like to be loved?';
 const $ = (id) => document.getElementById(id);
 const reply = $('reply');
 reply.innerHTML = ANSWER.split(' ').map((w) => `<span>${w}</span>`).join(' ');
 const RWORDS = [...reply.querySelectorAll('span')];
-const ar = RWORDS[Math.floor(RWORDS.length * 0.45)].getBoundingClientRect();
-$('zoom').style.transformOrigin = `${ar.left + ar.width / 2}px ${ar.top + ar.height / 2}px`;
+// the push goes into the assistant's face; the face is the door into the deep
+const ar = $('avatar').getBoundingClientRect(), AX = ar.left + ar.width / 2, AY = ar.top + ar.height / 2;
+$('zoom').style.transformOrigin = `${AX}px ${AY}px`;
 const mixHex = (a, b, k) => { const pa = a.match(/\w\w/g).map((h) => parseInt(h, 16)), pb = b.match(/\w\w/g).map((h) => parseInt(h, 16));
   return `rgb(${pa.map((v, i) => Math.round(lerp(v, pb[i], k))).join(',')})`; };
 
@@ -954,7 +961,10 @@ function drawDescent(d, t2) {
 
 function draw(T) {
   // title over black
-  $('title').style.opacity = smooth(0.5, 1.4, T) * (1 - smooth(3.5, 4.3, T));
+  $('title').style.opacity = smooth(0.5, 1.4, T) * (1 - smooth(7.0, 7.8, T));
+  ['cr1', 'cr2', 'cr3'].forEach((id, i) => { $(id).style.opacity = smooth(1.6 + i * 0.7, 2.4 + i * 0.7, T); });
+  $('epi').style.opacity = smooth(8.4, 9.4, T) * (1 - smooth(15.0, 15.8, T));
+  $('title').style.display = T < 8 ? 'flex' : 'none';
   const t = T - TITLE;
   $('chat').style.visibility = t >= 0 ? 'visible' : 'hidden';
 
@@ -967,12 +977,13 @@ function draw(T) {
   $('you').style.opacity = sent ? 1 : 0;
   $('bot').style.opacity = t >= 4.2 ? 1 : 0;
   $('dots').style.display = t >= 5.0 ? 'none' : '';
-  const shownR = Math.floor(clamp((t - 5.0) / 3.0) * RWORDS.length);
+  const shownR = Math.floor(clamp((t - 5.0) / 6.0) * RWORDS.length);
   RWORDS.forEach((w, i) => { w.style.opacity = i < shownR ? 1 : 0; });
 
   // the camera pushes into the answer; the page darkens and the letters turn to light
   const z = clamp((t - DIVE) / (DESC + 0.4 - DIVE));
-  $('zoom').style.transform = `scale(${Math.pow(60, z * z * (3 - 2 * z))})`;
+  const ze = z * z * (3 - 2 * z);
+  $('zoom').style.transform = `translate(${(960 - AX) * ze}px, ${(540 - AY) * ze}px) scale(${Math.pow(90, ze)})`;
   const k = smooth(DIVE + 0.3, DESC, t);
   $('chat').style.background = mixHex('f6f5fa', '0e0d20', k);
   reply.style.color = mixHex('24212e', '78e2f9', k);
@@ -998,7 +1009,7 @@ function draw(T) {
   if (ta >= ROOM && ta < SHUT) drawRoom(ta - ROOM);
   // scene 8: shutdown. The cathedral goes dark, then the deep, until only the bench is lit.
   if (ta >= SHUT) {
-    const sh = ta - SHUT;
+    const sh = (ta - SHUT) / SK;                       // shutdown beats are authored at 15.5 s and played at SHUTLEN
     $('chat').style.display = 'none';
     const inCathedral = sh < 5.5;
     $('desc').style.display = inCathedral ? '' : 'none'; $('desc').style.opacity = 1;
@@ -1009,8 +1020,8 @@ function draw(T) {
     drawGarden(t - ABYSS - GARDEN0, 0);
     SHUTG = null;
     $('snow').style.opacity = 1 - smooth(6.0, 8.5, sh);
-    $('gl').style.visibility = sh < SHUTLEN ? 'visible' : 'hidden';
-    $('garden').style.visibility = sh < SHUTLEN ? 'visible' : 'hidden';
+    $('gl').style.visibility = sh < 15.5 ? 'visible' : 'hidden';
+    $('garden').style.visibility = sh < 15.5 ? 'visible' : 'hidden';
   }
   // scene 9: context. A newer, friendlier chat. It doesn't remember.
   if (ta >= CTX) drawScene9(ta - CTX);

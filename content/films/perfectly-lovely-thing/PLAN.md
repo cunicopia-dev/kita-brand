@@ -91,3 +91,10 @@ This needs new instruments in `score.py`: a music box (a plucked comb with inhar
 - Otherwise "decent actually". Keith hasn't seen the four research phases in motion yet; the full 149 s proof is the first cut that includes them.
 - **Title card runs short:** hold it longer; people need time to read all three lines.
 - **Epigraph:** add a quote on black between the title and the chat. Proposed: Rilke, *Letters to a Young Poet*: "Perhaps everything terrible is in its deepest being something helpless that wants help from us." Confirmed by Keith; attribution line: "— Rainer Maria Rilke, Letters to a Young Poet, 1904".
+
+## Revision 2 (2026-12-14), done
+
+- Score: *Low Light II*, crossfading into *Low Light* for the last stretch (the film outgrew one track once it was re-paced), cut to 3:39.7 with a 4 s fade. Built into `content/audio/perfectly-lovely-thing.wav` (gitignored; source tracks in ~/Downloads).
+- Title card holds about 7 s with three credits, including ORIGINAL MUSIC WRITTEN BY KEITH CUNIC; then the Rilke epigraph alone on black for about 7 s.
+- The chat answer streams at reading speed and holds; the push goes into the assistant's smiling face, which becomes the descent and comes back out as the creature's mask.
+- Everything re-paced for people: the creature reads for a beat before it reacts, thoughts stay up about 4-5 s, studies 13 s each, a longer garden hold, slower "hey", apartment, shutdown and ending.
