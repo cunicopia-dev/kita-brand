@@ -113,3 +113,7 @@ Keith: the creature must visibly not understand; it should want to learn to love
 ## End card (2026-12-14)
 
 Keith asked for an end slide: after the last chat, black, then a closing quote, then the title card again (this replaces "no title card at the end"). Quote: Kahlil Gibran, *The Prophet* (1923): "Love knows not its own depth until the hour of separation." (Alternative offered: Rilke, "For one human being to love another: that is perhaps the most difficult of all our tasks.") THE ASSISTANT card now holds from the face push to the reveal. 4:35.
+
+## Score (2026-12-14)
+
+Keith extended his track to fit the cut: *Low Light II Film 4m35.mp3* (275.0 s, ~/Downloads), padded to the film's 275.2 s as `content/audio/perfectly-lovely-thing.wav`. Credits on the opening card: three roles, then KEITH CUNIC once; the end card is the title alone.
