@@ -72,6 +72,19 @@ node content-engine.js --fps=60         # custom framerate (default 30)
 
 **Included examples:** `cards/quote-card` (static, ships with `queue/example.json` — run `node content-engine.js cards/quote-card` for an instant demo; restore the demo input with `git checkout -- content/`), `shorts/announcement` (10s vertical video skeleton) and `documents/report` (PDF, ships a 60-row license roster as `queue/example.json`).
 
+### Stepped clock (heavy video templates)
+
+By default a video template plays in real time while the engine screenshots it, so a frame that takes longer than `1/fps` to draw makes the video stutter. A template that defines `window.kitaFrame(t)` is instead stepped: before each capture the engine calls it with exactly `t = frame / fps` (it may return a promise) and does not wait. Shaders, particle systems and simulations then render identically every time, however slow each frame is. A queue file's `duration` key overrides the type's default length.
+
+`KITA_BRAND_GPU=1` launches Chromium with the hardware GPU (ANGLE/Metal on macOS) instead of software GL, for WebGL-heavy templates.
+
+**Example: `content/films/`.** Five 1920×1080 short films built this way. They share `_shared/film.js` (seeded PRNG, grain, title-card envelopes, `FILM.run`), `_shared/score.py` (numpy-only procedural scores: polyBLEP strings, brass, timpani, bells, Shepard tone, FFT reverb), `_shared/stills.mjs` (render chosen frames to PNG for a contact sheet) and `_shared/export-web.sh` (web encodes and posters). Open a template with `#play` to preview it in real time, or `#t=12.5` to freeze on one moment.
+
+```bash
+python3 content/films/_shared/score.py attractor content/audio/attractor.wav
+KITA_BRAND_GPU=1 node content-engine.js films/attractor
+```
+
 ### Audio (optional)
 
 - **Music bed:** add an `"audio": "bed.mp3"` key to the queue JSON; the file must live in `content/audio/`. It's trimmed to the video length with a 1.5s fade-out; the video stream is copied, not re-encoded.

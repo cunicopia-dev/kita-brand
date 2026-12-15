@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<!-- content/films/sisyphus/template.html — "Sisyphus, quarterly."
+     An engraved price chart. The tip of the line is a boulder, pushed uphill by a small
+     figure to an all-time high. The market corrects. The camera withdraws to find the
+     same quarter repeated to the horizon. Queue keys: phrase, mark, ticker, audio. -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../_shared/film.css">
+<script src="../../_shared/film.js"></script>
+<style>
+  .ticker { position: absolute; right: 120px; bottom: 104px; font-family: 'Didot','Bodoni 72',serif; font-size: 26px;
+    letter-spacing: 0.12em; color: #d9cfb8; font-variant-numeric: tabular-nums; text-align: right; }
+  .ticker small { font-size: 15px; letter-spacing: 0.4em; color: #8d8371; margin-right: 18px; }
+  .ticker .chg { font-size: 18px; margin-left: 16px; color: #b49a5c; }
+  .fig { position: absolute; left: 120px; top: 92px; font-family: 'Didot','Bodoni 72',serif; font-size: 15px;
+    letter-spacing: 0.38em; color: #a39883; }
+  .fig i { font-family: 'Baskerville', serif; letter-spacing: 0.02em; font-size: 19px; color: #c9bfa8; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="vignette"></div>
+<div class="fig" id="fig">FIG. I &nbsp;—&nbsp; <i>the labours of Sisyphus, quarterly</i></div>
+<div class="ticker" id="tk"><small>{{ticker}}</small><span id="px">100.00</span><span class="chg" id="chg">+0.00%</span></div>
+<canvas id="grain" class="grain" width="960" height="540"></canvas>
+<div class="card" id="c1"><div class="phrase">{{phrase}}</div></div>
+<div class="card" id="c2"><div class="mark">{{mark}}</div></div>
+<script>
+const { clamp, lerp, smooth, easeInOut, easeOut, easeIn, rng, grain, envelope, run } = FILM;
+const W = 1920, H = 1080, DURATION = 22;
+const IVORY = '#e6dcc6', DIM = 'rgba(230,220,198,', GOLD = '#c9a85f', CRIMSON = '#a3191b';
+const ctx = document.getElementById('c').getContext('2d');
+
+// ---- one fiscal year of labour: a random walk with conviction --------------------
+const CW = 1700, N = 420, CRASH_AT = 0.86;            // world width of a cycle, samples
+const raw = [], r = rng(1871);
+let v = 0;
+for (let i = 0; i < N; i++) {
+  const k = i / (N - 1);
+  if (k < CRASH_AT) v += 1.55 + (r() - 0.47) * 13 * (0.6 + k);   // up and to the right
+  raw.push(v);
+}
+// smooth so the boulder has a road, then keep a little of the jaggedness for the drawing
+const sm = raw.map((_, i) => { let s = 0, c = 0; for (let j = -6; j <= 6; j++) { const q = raw[clamp(i + j, 0, N - 1)]; s += q; c++; } return s / c; });
+const PEAK_I = Math.floor(CRASH_AT * (N - 1));
+const peak = sm[PEAK_I];
+const line = sm.map((y, i) => [i / (N - 1) * CW, i <= PEAK_I ? -(0.7 * y + 0.3 * raw[i]) / peak * 640 : 0]);
+// after the summit: a vertical correction back to the origin of the next year
+for (let i = PEAK_I + 1; i < N; i++) line[i][1] = 0, line[i][0] = line[PEAK_I][0] + (i - PEAK_I) * 0.4;
+function pointAt(s) {  // s in [0, PEAK_I], fractional
+  const i = Math.floor(s), f = s - i, a = line[clamp(i, 0, N - 1)], b = line[clamp(i + 1, 0, N - 1)];
+  return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)];
+}
+
+// ---- timeline -----------------------------------------------------------------------
+const CLIMB0 = 1.6, CLIMB1 = 11.8, HOLD = 12.6, FALL1 = 13.7, PULL0 = 13.9, PULL1 = 18.6;
+function boulder(t) {
+  if (t < CLIMB1) return { s: PEAK_I * Math.pow(clamp((t - CLIMB0) / (CLIMB1 - CLIMB0)), 1.08), falling: 0 };
+  if (t < HOLD) return { s: PEAK_I, falling: 0 };
+  return { s: PEAK_I, falling: clamp((t - HOLD) / (FALL1 - HOLD)) };
+}
+function view(t, bx, by) {
+  const pull = easeInOut(clamp((t - PULL0) / (PULL1 - PULL0)));
+  const scale = lerp(1.55, 0.135, Math.pow(pull, 0.6));
+  const cx = lerp(bx, CW * 0.5, pull), cy = lerp(by + 40, -320, pull);
+  return { scale, cx, cy, pull };
+}
+
+// ---- drawing --------------------------------------------------------------------------
+function hatchCircle(x, y, rad, rot) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = '#0c0b09'; ctx.fill();
+  ctx.translate(x, y); ctx.rotate(rot);
+  // engraved shading: denser cross-hatching away from the light (upper left)
+  ctx.lineWidth = rad * 0.035;
+  for (let k = -rad; k <= rad; k += rad * 0.11) {
+    const shade = clamp((k / rad) * 0.5 + 0.55);
+    ctx.strokeStyle = DIM + (0.25 + 0.55 * (1 - shade)) + ')';
+    ctx.beginPath(); ctx.moveTo(-rad, k); ctx.lineTo(rad, k + rad * 0.15); ctx.stroke();
+  }
+  ctx.rotate(Math.PI / 2.6);
+  for (let k = 0; k <= rad; k += rad * 0.13) {
+    ctx.strokeStyle = DIM + 0.22 + ')';
+    ctx.beginPath(); ctx.moveTo(-rad, k); ctx.lineTo(rad, k); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.strokeStyle = IVORY; ctx.lineWidth = rad * 0.06; ctx.stroke();
+}
+
+// a small man, leaning into his work; `phase` drives the stride
+function figure(x, y, ang, sz, phase, pushing) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.strokeStyle = IVORY; ctx.fillStyle = IVORY; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const lean = pushing ? 0.62 : 0.05;
+  const hip = [0, -sz * 0.48], neck = [hip[0] + Math.sin(lean) * sz * 0.42, hip[1] - Math.cos(lean) * sz * 0.42];
+  ctx.lineWidth = sz * 0.07;
+  const st = Math.sin(phase) * 0.45;
+  for (const s of [st, -st]) {   // legs
+    const knee = [hip[0] + Math.sin(s - 0.1) * sz * 0.26, hip[1] + Math.cos(s - 0.1) * sz * 0.26];
+    ctx.beginPath(); ctx.moveTo(...hip); ctx.lineTo(...knee); ctx.lineTo(knee[0] + Math.sin(s * 0.4 - 0.35) * sz * 0.25, 0); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(...hip); ctx.lineTo(...neck); ctx.stroke();
+  const reach = pushing ? [neck[0] + sz * 0.34, neck[1] + sz * 0.02] : [neck[0] + sz * 0.05, neck[1] + sz * 0.36];
+  ctx.lineWidth = sz * 0.055;
+  ctx.beginPath(); ctx.moveTo(...neck); ctx.lineTo(...reach); ctx.stroke();
+  ctx.beginPath(); ctx.arc(neck[0] + Math.sin(lean) * sz * 0.1, neck[1] - sz * 0.1, sz * 0.085, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawCycle(ox, upto, alpha, crashA, label) {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // the area under the curve, engraved as vertical hatching
+  ctx.strokeStyle = DIM + (0.07 * alpha) + ')'; ctx.lineWidth = 1.1 / S;
+  for (let i = 0; i < Math.min(upto, PEAK_I); i += 3) { const p = line[i]; ctx.beginPath(); ctx.moveTo(ox + p[0], 0); ctx.lineTo(ox + p[0], p[1]); ctx.stroke(); }
+  ctx.beginPath();
+  for (let i = 0; i <= Math.min(upto, PEAK_I); i++) { const p = line[i]; i ? ctx.lineTo(ox + p[0], p[1]) : ctx.moveTo(ox + p[0], p[1]); }
+  ctx.strokeStyle = DIM + alpha + ')'; ctx.lineWidth = 2.2 / S; ctx.stroke();
+  if (crashA > 0) {
+    const p = line[PEAK_I];
+    ctx.beginPath(); ctx.moveTo(ox + p[0], p[1]); ctx.lineTo(ox + p[0], p[1] + (-p[1]) * crashA);
+    ctx.strokeStyle = CRIMSON; ctx.lineWidth = 2.6 / S; ctx.stroke();
+  }
+  if (label) {
+    ctx.fillStyle = DIM + (0.75 * alpha) + ')'; ctx.font = `${13 / S}px Didot, 'Bodoni 72', serif`; ctx.textAlign = 'center';
+    ctx.fillText(label, ox + line[PEAK_I][0], line[PEAK_I][1] - 26 / S);
+  }
+}
+
+let S = 1;
+function draw(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, W, H);
+  const b = boulder(t);
+  const top = pointAt(b.s);
+  const vw = view(t, top[0], top[1]);
+  S = vw.scale;
+  ctx.setTransform(S, 0, 0, S, W / 2 - vw.cx * S, H * 0.56 - vw.cy * S);
+
+  // ledger grid: fine engraved rules, every 80 units, faded at the edges of the world
+  const intro = smooth(0.2, 1.6, t);
+  const x0 = vw.cx - W / 2 / S, x1 = vw.cx + W / 2 / S, y0 = vw.cy - H * 0.56 / S, y1 = vw.cy + H * 0.44 / S;
+  ctx.lineWidth = 1 / S;
+  const step = S > 0.5 ? 80 : 400;
+  for (let gx = Math.floor(x0 / step) * step; gx < x1; gx += step) { ctx.strokeStyle = DIM + (0.06 * intro) + ')'; ctx.beginPath(); ctx.moveTo(gx, y0); ctx.lineTo(gx, Math.min(y1, 0)); ctx.stroke(); }
+  for (let gy = Math.floor(y0 / step) * step; gy <= 0; gy += step) { ctx.strokeStyle = DIM + (0.06 * intro) + ')'; ctx.beginPath(); ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); ctx.stroke(); }
+  ctx.strokeStyle = DIM + (0.5 * intro) + ')'; ctx.lineWidth = 1.4 / S; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x1, 0); ctx.stroke();
+
+  // the price axis, in the margins of the ledger
+  if (vw.pull < 0.5) {
+    ctx.fillStyle = DIM + (0.45 * intro * (1 - vw.pull * 2)) + ')'; ctx.font = `${12 / S}px Didot, 'Bodoni 72', serif`; ctx.textAlign = 'left';
+    for (let gy = 0; gy >= -720; gy -= 80) ctx.fillText((100 - gy * 0.62).toFixed(0), x0 + 26 / S, gy - 6 / S);
+  }
+
+  // the other years, revealed as the camera withdraws
+  const crash = smooth(HOLD, HOLD + 0.25, t);
+  if (vw.pull > 0) {
+    for (let k = -14; k <= 14; k++) {
+      if (k === 0) continue;
+      const a = smooth(0.05 + Math.abs(k) * 0.035, 0.25 + Math.abs(k) * 0.035, vw.pull) * Math.max(0.25, 1 - Math.abs(k) * 0.06);
+      if (a > 0) drawCycle(k * CW, N, a, 1, `FY ${(7301 + k).toLocaleString('en-US')}`);
+      if (a > 0) {   // every year, the same small man at the bottom of the same hill
+        const p = line[40]; figure(k * CW + p[0] - 30, p[1], Math.atan2(line[41][1] - line[39][1], line[41][0] - line[39][0]), 46, 0.6, true);
+        hatchCircle(k * CW + p[0] + 4, p[1] - 30, 30, 0);
+      }
+    }
+  }
+  drawCycle(0, b.s, 1, crash, vw.pull > 0.2 ? 'FY 7,301' : null);
+
+  // the boulder and the man
+  const R = 30;
+  const i = Math.floor(b.s);
+  const ang = Math.atan2(line[Math.min(i + 3, PEAK_I)][1] - line[Math.max(i - 3, 0)][1], line[Math.min(i + 3, PEAK_I)][0] - line[Math.max(i - 3, 0)][0]);
+  const nx = Math.sin(ang), ny = -Math.cos(ang);
+  let bx = top[0] + nx * R, by = top[1] + ny * R, roll = b.s * 0.12;
+  if (b.falling > 0) {   // the correction: straight down, with gravity
+    const f = easeIn(b.falling);
+    bx = line[PEAK_I][0] + R * 1.1; by = lerp(top[1] - R, -R, f); roll += f * 9;
+  }
+  hatchCircle(bx, by, R, roll);
+  const fx = top[0] - Math.cos(ang) * R * 1.35, fy = top[1] - Math.sin(ang) * R * 1.35;
+  if (t < HOLD + 0.2) figure(fx, fy, ang * 0.85, 46, t * 7.5, true);
+  else figure(top[0] - 6, top[1], 0, 46, 0, false);   // at the summit, arms at his sides
+
+  // the ticker
+  const price = t < HOLD ? 100 - top[1] * 0.62 : lerp(100 - line[PEAK_I][1] * 0.62, 100, crash);
+  const chg = (price / 100 - 1) * 100;
+  document.getElementById('px').textContent = price.toFixed(2);
+  const c = document.getElementById('chg');
+  if (t < HOLD) { c.textContent = '+' + chg.toFixed(2) + '%'; c.style.color = '#b49a5c'; }
+  else { c.textContent = '−' + ((1 - price / (100 - line[PEAK_I][1] * 0.62)) * 100).toFixed(2) + '%'; c.style.color = CRIMSON; }
+  document.getElementById('tk').style.opacity = smooth(0.8, 2.0, t) * (1 - smooth(14.5, 15.5, t));
+  document.getElementById('fig').style.opacity = smooth(0.5, 1.8, t) * (1 - smooth(17.0, 18.0, t));
+
+  // titles over the procession of years
+  const veil = smooth(18.6, 19.2, t);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(0,0,0,${0.78 * veil})`; ctx.fillRect(0, 0, W, H);
+  document.getElementById('c1').style.opacity = envelope(t, 18.8, 0.9, 1.0, 0.7);
+  document.getElementById('c2').style.opacity = envelope(t, 20.3, 0.6, 1.0, 0.4);
+  grain(document.getElementById('grain'), t);
+}
+run(draw, DURATION);
+</script>
+</body>
+</html>

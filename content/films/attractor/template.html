@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<!-- content/films/attractor/template.html — "An unreasonable expenditure of finite time."
+     A golden Thomas attractor traces itself into existence in darkness; the camera
+     pulls back to find it suspended above the open hand of a marble statue. Cut to black.
+     Layers: WebGL raymarched marble (SDF hand) · 2D additive attractor · grain · cards.
+     Queue keys: phrase, mark, audio (optional). Stepped by window.kitaFrame(t). -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../_shared/film.css">
+<script src="../../_shared/film.js"></script>
+</head>
+<body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+<canvas id="trace" width="1920" height="1080"></canvas>
+<div class="vignette"></div>
+<div class="notation" id="eq" style="left:120px; bottom:110px;">ẋ = sin y − b x &nbsp;·&nbsp; ẏ = sin z − b y &nbsp;·&nbsp; ż = sin x − b z</div>
+<div class="plate" id="plate" style="right:120px; bottom:112px;">b = 0.208186</div>
+<canvas id="grain" class="grain" width="960" height="540"></canvas>
+<div class="card" id="c1"><div class="phrase">{{phrase}}</div></div>
+<div class="card" id="c2"><div class="mark">{{mark}}</div></div>
+
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+out vec4 o;
+uniform vec2 res;
+uniform vec3 camPos, camF, camR, camU;
+uniform float focal, lightAmt, time;
+uniform vec3 lightPos;
+
+float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float noise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x), mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x), mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y), f.z); }
+float fbm(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*noise(p); p*=2.03; a*=0.5; } return s; }
+
+float smin(float a, float b, float k){ float h=clamp(0.5+0.5*(b-a)/k,0.0,1.0); return mix(b,a,h)-k*h*(1.0-h); }
+float capsule(vec3 p, vec3 a, vec3 b, float ra, float rb){
+  vec3 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0); return length(pa-ba*h)-mix(ra,rb,h); }
+float rbox(vec3 p, vec3 b, float r){ vec3 q=abs(p)-b; return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0)-r; }
+
+// One finger: three phalanges curling up out of the palm plane.
+float finger(vec3 p, vec3 base, vec3 dir, float l0, float l1, float l2, float r, float curl){
+  vec3 up = vec3(0,1,0);
+  vec3 d1 = normalize(dir + up*curl*0.35);
+  vec3 j1 = base + d1*l0;
+  vec3 d2 = normalize(dir + up*curl*0.95);
+  vec3 j2 = j1 + d2*l1;
+  vec3 d3 = normalize(dir + up*curl*1.6);
+  vec3 j3 = j2 + d3*l2;
+  float d = capsule(p, base, j1, r, r*0.93);
+  d = smin(d, capsule(p, j1, j2, r*0.93, r*0.85), 0.04);
+  d = smin(d, capsule(p, j2, j3, r*0.85, r*0.74), 0.03);
+  return d;
+}
+
+float hand(vec3 p){
+  // palm, slightly cupped
+  vec3 q = p; q.y -= 0.06*q.x*q.x;
+  float d = rbox(q - vec3(0.0,0.0,0.05), vec3(0.62,0.07,0.68), 0.14);
+  // fingers (palm up, pointing +z)
+  d = smin(d, finger(p, vec3(-0.50,0.03,0.72), normalize(vec3(-0.10,0,1)), 0.50,0.32,0.25, 0.125, 0.30), 0.12);
+  d = smin(d, finger(p, vec3(-0.17,0.04,0.80), normalize(vec3(-0.02,0,1)), 0.57,0.37,0.28, 0.13, 0.26), 0.12);
+  d = smin(d, finger(p, vec3( 0.17,0.04,0.77), normalize(vec3( 0.05,0,1)), 0.54,0.35,0.27, 0.125,0.48), 0.12);
+  d = smin(d, finger(p, vec3( 0.48,0.02,0.65), normalize(vec3( 0.20,0,1)), 0.42,0.27,0.22, 0.105,0.70), 0.12);
+  // thumb, splayed outward
+  vec3 t0 = vec3(-0.62,-0.02,-0.25);
+  vec3 t1 = t0 + normalize(vec3(-0.85,0.15,0.55))*0.55;
+  vec3 t2 = t1 + normalize(vec3(-0.55,0.35,0.75))*0.38;
+  vec3 t3 = t2 + normalize(vec3(-0.25,0.55,0.8))*0.28;
+  d = smin(d, capsule(p,t0,t1,0.19,0.15), 0.18);
+  d = smin(d, capsule(p,t1,t2,0.15,0.13), 0.05);
+  d = smin(d, capsule(p,t2,t3,0.13,0.11), 0.04);
+  // wrist and forearm, descending away
+  float arm = capsule(p, vec3(0.0,-0.08,-0.5), vec3(0.35,-2.2,-9.0), 0.40, 0.8);
+  d = smin(d, arm, 0.3);
+  // the fracture: the statue is a fragment, broken off below the elbow
+  float cut = dot(p - vec3(0.0,-0.7,-3.1), normalize(vec3(0.25,0.55,-1.0))) + (fbm(p*2.3)-0.5)*0.55 + (fbm(p*9.0)-0.5)*0.08;
+  d = max(d, cut - 6.0); // fracture sits far below, in the dark
+  return d;
+}
+
+float map(vec3 p){ return hand(p); }
+
+vec3 normal(vec3 p){ vec2 e=vec2(0.0015,0); return normalize(vec3(map(p+e.xyy)-map(p-e.xyy), map(p+e.yxy)-map(p-e.yxy), map(p+e.yyx)-map(p-e.yyx))); }
+
+float softShadow(vec3 ro, vec3 rd, float maxT){
+  float res=1.0, t=0.03;
+  for(int i=0;i<40;i++){ float h=map(ro+rd*t); res=min(res, 10.0*h/t); t+=clamp(h,0.02,0.25); if(res<0.002||t>maxT) break; }
+  return clamp(res,0.0,1.0);
+}
+float ao(vec3 p, vec3 n){ float s=0.0, w=1.0; for(int i=1;i<=5;i++){ float h=0.04*float(i); s+=w*(h-map(p+n*h)); w*=0.6; } return clamp(1.0-2.2*s,0.0,1.0); }
+
+vec3 marble(vec3 p){
+  float n = fbm(p*1.3);
+  float v = abs(sin(p.x*1.6 + p.z*0.9 + p.y*2.4 + n*9.0));
+  float vein = 1.0 - smoothstep(0.0, 0.045, v);
+  float halo = 1.0 - smoothstep(0.0, 0.25, v);
+  float fine = 1.0 - smoothstep(0.0, 0.02, abs(sin(p.z*4.0 - p.x*2.6 + fbm(p*3.0)*11.0)));
+  vec3 base = vec3(0.86,0.85,0.82) * (0.9 + 0.1*fbm(p*12.0));
+  base = mix(base, vec3(0.70,0.68,0.64), halo*0.25);
+  base = mix(base, vec3(0.30,0.29,0.28), vein*0.6);
+  base = mix(base, vec3(0.55,0.53,0.50), fine*0.35);
+  return base;
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*res) / (0.5*res.y);
+  vec3 rd = normalize(camF*focal + uv.x*camR + uv.y*camU);
+  vec3 ro = camPos;
+  float t = 0.0; bool hit = false;
+  for(int i=0;i<140;i++){ float d = map(ro+rd*t); if(d<0.0008*t){ hit=true; break; } t += d*0.9; if(t>30.0) break; }
+  vec3 col = vec3(0.0);
+  if(hit){
+    vec3 p = ro+rd*t, n = normal(p);
+    vec3 alb = marble(p);
+    vec3 L = lightPos - p; float dist = length(L); L /= dist;
+    float sh = softShadow(p + n*0.01, L, dist);
+    float wrap = clamp((dot(n,L)+0.12)/1.12, 0.0, 1.0); wrap *= wrap;
+    float att = lightAmt * 2.4 / (1.0 + 0.6*dist*dist);
+    vec3 gold = vec3(1.0,0.82,0.58);
+    vec3 diff = alb * gold * wrap * att * mix(0.35,1.0,sh);
+    vec3 H = normalize(L - rd);
+    float spec = pow(max(dot(n,H),0.0), 48.0) * 0.35 * att * sh;
+    // a faint cold rim from behind, so the silhouette reads against black
+    vec3 R = normalize(vec3(0.3,0.5,-1.0));
+    float rim = pow(1.0 - max(dot(n,-rd),0.0), 3.0) * max(dot(n,R)*0.5+0.5,0.0);
+    vec3 cold = vec3(0.55,0.62,0.75) * rim * 0.10 * smoothstep(0.0,0.5,lightAmt);
+    // subsurface-ish glow on thin parts facing the light
+    float sss = pow(clamp(dot(-n, L)*0.5+0.5,0.0,1.0), 3.0) * 0.12 * att;
+    col = (diff + spec*gold + cold + alb*gold*sss) * ao(p,n);
+    // falloff into darkness with distance from the light: monuments vanish into black
+    col *= exp(-0.42*max(0.0, dist-1.8));
+  }
+  col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+  col = pow(clamp(col,0.0,1.0), vec3(0.4545));
+  o = vec4(col, 1.0);
+}
+</script>
+
+<script>
+const { clamp, lerp, smooth, easeInOut, easeIn, rng, grain, envelope, run } = FILM;
+const W = 1920, H = 1080, DURATION = 26;
+
+// ---- camera ----------------------------------------------------------------
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const norm = (a) => { const l = Math.hypot(...a); return [a[0]/l, a[1]/l, a[2]/l]; };
+const FOV = 34 * Math.PI / 180, FOCAL = 1 / Math.tan(FOV / 2);
+
+const ATTR_CENTER = [0.0, 1.45, 0.25];
+function camera(t) {
+  const u = easeInOut(clamp((t - 0.5) / 18.2));
+  const v = smooth(9.0, 18.8, t);              // the reveal: tilt down and away
+  const target = [ATTR_CENTER[0], lerp(ATTR_CENTER[1] + 0.25, 0.95, v), lerp(ATTR_CENTER[2], 0.1, v)];
+  const dist = lerp(2.0, 4.4, u) + 2.3 * v * v;
+  const az = lerp(0.25, 0.95, u) + 0.05 * Math.sin(t * 0.21);
+  const el = lerp(-0.05, 0.42, v) + 0.05 * u;
+  const pos = [target[0] + dist*Math.cos(el)*Math.sin(az), target[1] + dist*Math.sin(el), target[2] + dist*Math.cos(el)*Math.cos(az)];
+  const f = norm(sub(target, pos));
+  const r = norm(cross(f, [0, 1, 0]));
+  const up = cross(r, f);
+  return { pos, f, r, up };
+}
+function project(cam, p) {
+  const d = sub(p, cam.pos), z = dot(d, cam.f);
+  if (z < 0.05) return null;
+  return [W/2 + dot(d, cam.r)/z*FOCAL*H/2, H/2 - dot(d, cam.up)/z*FOCAL*H/2, z];
+}
+
+// ---- the attractor -----------------------------------------------------------
+// Thomas' cyclically symmetric attractor, integrated with RK4 from a few seeds.
+const B = 0.208186, DT = 0.05, STEPS = 26000, SCALE = 0.27;
+const f3 = (x, y, z) => [Math.sin(y) - B*x, Math.sin(z) - B*y, Math.sin(x) - B*z];
+const SEEDS = [[1.1,1.1,-0.01],[-1.3,0.2,1.7],[2.1,-1.6,0.4],[-0.4,-2.2,-1.3],[0.7,2.5,-2.0],[-2.4,0.9,0.8],[3.0,0.3,-0.9],[-1.0,-0.8,2.6]];
+const PATHS = SEEDS.map(([x, y, z]) => {
+  const out = new Float32Array(STEPS * 3);
+  for (let i = -400; i < STEPS; i++) {
+    const k1 = f3(x, y, z);
+    const k2 = f3(x+k1[0]*DT/2, y+k1[1]*DT/2, z+k1[2]*DT/2);
+    const k3 = f3(x+k2[0]*DT/2, y+k2[1]*DT/2, z+k2[2]*DT/2);
+    const k4 = f3(x+k3[0]*DT, y+k3[1]*DT, z+k3[2]*DT);
+    x += DT/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]);
+    y += DT/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1]);
+    z += DT/6*(k1[2]+2*k2[2]+2*k3[2]+k4[2]);
+    if (i >= 0) { out[i*3] = ATTR_CENTER[0] + x*SCALE; out[i*3+1] = ATTR_CENTER[1] + z*SCALE; out[i*3+2] = ATTR_CENTER[2] + y*SCALE; }
+  }
+  return out;
+});
+
+// how much of each path exists at time t: a hesitant start, then an avalanche
+function traced(t) { return Math.floor(STEPS * easeIn(clamp((t - 1.2) / 16.8)) ** 0.62); }
+
+const tc = document.getElementById('trace').getContext('2d');
+function drawTrace(t, cam) {
+  tc.globalCompositeOperation = 'source-over';
+  tc.fillStyle = '#000'; tc.clearRect(0, 0, W, H);
+  tc.globalCompositeOperation = 'lighter';
+  tc.lineCap = 'round'; tc.lineJoin = 'round';
+  const n = traced(t);
+  const CH = 64;
+  for (const path of PATHS) {
+    for (let s = 0; s < n - 1; s += CH) {
+      const e = Math.min(n - 1, s + CH);
+      const a = project(cam, [path[s*3], path[s*3+1], path[s*3+2]]);
+      if (!a) continue;
+      // recent segments burn hotter; old ones settle into a dim gold patina
+      const age = (n - s) / STEPS;
+      const heat = Math.exp(-age * 14);
+      const depth = clamp(3.2 / a[2], 0.25, 1.6);
+      tc.beginPath(); tc.moveTo(a[0], a[1]);
+      for (let i = s + 1; i <= e; i++) { const q = project(cam, [path[i*3], path[i*3+1], path[i*3+2]]); if (q) tc.lineTo(q[0], q[1]); }
+      tc.strokeStyle = `rgba(214,168,82,${(0.03 + 0.10*heat) * depth})`; tc.lineWidth = 4.5 * depth; tc.stroke();
+      tc.strokeStyle = `rgba(242,214,150,${(0.13 + 0.55*heat) * depth})`; tc.lineWidth = 0.7 + 0.8*heat; tc.stroke();
+    }
+    // the pen: a white-gold spark where the curve is being written now
+    if (n > 1 && t < 19.0) {
+      const p = project(cam, [path[(n-1)*3], path[(n-1)*3+1], path[(n-1)*3+2]]);
+      if (p) {
+        const g = tc.createRadialGradient(p[0], p[1], 0, p[0], p[1], 26);
+        g.addColorStop(0, 'rgba(255,246,220,0.95)'); g.addColorStop(0.15, 'rgba(255,214,140,0.45)'); g.addColorStop(1, 'rgba(255,190,90,0)');
+        tc.fillStyle = g; tc.fillRect(p[0]-26, p[1]-26, 52, 52);
+      }
+    }
+  }
+}
+
+// ---- marble (WebGL2) -----------------------------------------------------------
+const glc = document.getElementById('gl');
+const gl = glc.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, compile(gl.VERTEX_SHADER, '#version 300 es\nin vec2 p; void main(){ gl_Position = vec4(p,0,1); }'));
+gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent));
+gl.linkProgram(prog); gl.useProgram(prog);
+const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = (n) => gl.getUniformLocation(prog, n);
+gl.uniform2f(U('res'), W, H); gl.uniform1f(U('focal'), FOCAL); gl.uniform3fv(U('lightPos'), ATTR_CENTER);
+
+function drawMarble(t, cam) {
+  // the hand is lit only by the structure above it, so it emerges as the curve grows
+  const light = smooth(7.0, 17.0, t) * (0.85 + 0.15 * Math.sin(t * 2.3) * Math.sin(t * 0.7));
+  gl.uniform3fv(U('camPos'), cam.pos); gl.uniform3fv(U('camF'), cam.f); gl.uniform3fv(U('camR'), cam.r); gl.uniform3fv(U('camU'), cam.up);
+  gl.uniform1f(U('lightAmt'), light); gl.uniform1f(U('time'), t);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// ---- the cut ---------------------------------------------------------------------
+const CUT = 19.0;
+const $ = (id) => document.getElementById(id);
+const grainC = $('grain');
+
+function draw(t) {
+  const black = t >= CUT;
+  $('gl').style.visibility = $('trace').style.visibility = black ? 'hidden' : 'visible';
+  if (!black) { const cam = camera(t); drawMarble(t, cam); drawTrace(t, cam); }
+  $('eq').style.opacity = black ? 0 : 0.55 * envelope(t, 3.0, 2.5, 7.5, 2.5);
+  $('plate').style.opacity = black ? 0 : 0.5 * envelope(t, 3.6, 2.5, 7.0, 2.5);
+  $('c1').style.opacity = envelope(t, CUT + 0.9, 1.1, 2.0, 0.9);
+  $('c2').style.opacity = envelope(t, CUT + 5.0, 0.9, 1.4, 0.7);
+  grain(grainC, t, black ? 0.6 : 1);
+}
+run(draw, DURATION);
+</script>
+</body>
+</html>

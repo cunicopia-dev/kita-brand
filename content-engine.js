@@ -56,6 +56,12 @@ const CONTENT_TYPES = {
     duration: 10,
     format: 'mp4'
   },
+  // --- films (1920x1080; a queue file's `duration` overrides the default) ---
+  'films/attractor': { width: 1920, height: 1080, duration: 24, format: 'mp4' },
+  'films/sisyphus':  { width: 1920, height: 1080, duration: 22, format: 'mp4' },
+  'films/babel':     { width: 1920, height: 1080, duration: 22, format: 'mp4' },
+  'films/crown':     { width: 1920, height: 1080, duration: 20, format: 'mp4' },
+  'films/eclipse':   { width: 1920, height: 1080, duration: 20, format: 'mp4' },
   'shorts/teaser': {
     width: 1080,
     height: 1920,
@@ -131,8 +137,16 @@ async function renderVideo(page, outputPath, width, height, duration) {
 
   const startTime = Date.now();
 
+  // Deterministic clock: a template that defines window.kitaFrame(t) is
+  // stepped to exactly t = frame / FPS before each capture (it may return a
+  // promise), so heavy frames never stutter or drift. Templates without it
+  // play in real time, as before.
+  const stepped = await page.evaluate(() => typeof window.kitaFrame === 'function');
+  if (stepped) console.log('   ⏱️  Stepped clock (window.kitaFrame)');
+
   for (let frame = 0; frame < totalFrames; frame++) {
     const frameStart = Date.now();
+    if (stepped) await page.evaluate(t => window.kitaFrame(t), frame / FPS);
     const screenshot = await page.screenshot({ type: 'png' });
     ffmpeg.stdin.write(screenshot);
 
@@ -142,7 +156,7 @@ async function renderVideo(page, outputPath, width, height, duration) {
     }
 
     const elapsed = Date.now() - frameStart;
-    const waitTime = Math.max(0, frameInterval - elapsed);
+    const waitTime = stepped ? 0 : Math.max(0, frameInterval - elapsed);
     if (waitTime > 0) await page.waitForTimeout(waitTime);
   }
 
@@ -350,7 +364,7 @@ async function processItem(browser, contentType, config, queueFile) {
   // Synthesize VO first so measured line lengths drive the scene schedule
   // (injects t_total / t_starts / voN_start before template injection)
   const vo = duration > 0 ? prepareVoiceover(data) : null;
-  const effDuration = duration > 0 && data.t_total ? data.t_total : duration;
+  const effDuration = duration > 0 ? (data.t_total || data.duration || duration) : duration;
 
   // Inject data into template
   const renderedHtml = injectData(templateHtml, data);
@@ -451,7 +465,10 @@ async function main() {
   if (HEADED) console.log('Mode: HEADED (visible browser)');
   console.log(`FPS: ${FPS}, CRF: ${CRF}`);
 
-  const browser = await chromium.launch({ headless: !HEADED });
+  // KITA_BRAND_GPU=1 asks Chromium for the hardware GPU (Metal via ANGLE on
+  // macOS) instead of software GL, for shader-heavy video templates.
+  const gpuArgs = process.env.KITA_BRAND_GPU ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [];
+  const browser = await chromium.launch({ headless: !HEADED, args: gpuArgs });
 
   let totalProcessed = 0;
 

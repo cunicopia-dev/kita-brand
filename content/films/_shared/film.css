@@ -1,0 +1,16 @@
+/* content/films/_shared/film.css — common frame, grain and title-card styling. */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+body { position: relative; color: #ece4d2; font-family: 'Baskerville', 'Hoefler Text', Georgia, serif; }
+canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+canvas.grain { width: 1920px; height: 1080px; mix-blend-mode: overlay; opacity: 0.16; image-rendering: auto; }
+.vignette { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0,0,0,0.55) 85%, rgba(0,0,0,0.9) 100%); }
+.card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; text-align: center; }
+.phrase { font-style: italic; font-size: 46px; letter-spacing: 0.01em; color: #ece4d2; font-weight: 400; }
+.mark { font-family: 'Didot', 'Bodoni 72', 'Baskerville', serif; font-size: 30px; letter-spacing: 0.72em;
+  text-indent: 0.72em; color: #c9a85f; font-weight: 400; }
+.notation { position: absolute; font-family: 'Baskerville', serif; font-style: italic; font-size: 22px;
+  color: #b8ad95; letter-spacing: 0.02em; opacity: 0; }
+.plate { position: absolute; font-family: 'Didot', 'Bodoni 72', serif; font-size: 15px; letter-spacing: 0.4em;
+  color: #8d8371; font-style: italic; opacity: 0; }

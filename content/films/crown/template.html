@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!-- content/films/crown/template.html — "A brief exercise in the organization of matter."
+     Sixty thousand grains of gold dust organize themselves into a crown, turn once in the
+     dark, reign for a few seconds, and fall into a small heap. Additive point splatting
+     into a float buffer. Queue keys: phrase, mark, audio. -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../_shared/film.css">
+<script src="../../_shared/film.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div class="vignette"></div>
+<div class="plate" id="pl" style="left:120px; bottom:104px; font-style:normal;">FIG. IV &nbsp;—&nbsp; <i style="font-family:Baskerville,serif; letter-spacing:0.02em; font-size:19px;">on sovereignty</i></div>
+<div class="plate" id="reign" style="right:120px; bottom:104px; font-style:normal; font-variant-numeric: tabular-nums;">REIGN 00:00.00</div>
+<canvas id="grain" class="grain" width="960" height="540"></canvas>
+<div class="card" id="c1"><div class="phrase">{{phrase}}</div></div>
+<div class="card" id="c2"><div class="mark">{{mark}}</div></div>
+<script>
+const { clamp, lerp, smooth, easeInOut, easeIn, easeOut, rng, grain, envelope, run } = FILM;
+const W = 1920, H = 1080, DURATION = 20;
+const N = 60000;
+const R = rng(1066);
+const gauss = () => { let s = 0; for (let i = 0; i < 4; i++) s += R(); return (s - 2) * 1.7; };
+
+// ---- sample the crown -----------------------------------------------------------------
+const form = new Float32Array(N * 3), chaos = new Float32Array(N * 3), heap = new Float32Array(N * 3);
+const kind = new Uint8Array(N);   // 0 gold, 1 highlight, 2 crimson jewel
+const delay = new Float32Array(N), fallAt = new Float32Array(N);
+const SPIKES = 8, BAND = 0.36, SPIKE_H = 0.62;
+for (let i = 0; i < N; i++) {
+  const p = R();
+  let x, y, z, k = R() < 0.12 ? 1 : 0;
+  if (p < 0.42) {                 // the band, with a raised rim top and bottom
+    const a = R() * Math.PI * 2, h = R() * BAND;
+    const rim = h < 0.04 || h > BAND - 0.04 ? 1.03 : 1.0;
+    x = Math.cos(a) * rim; z = Math.sin(a) * rim; y = h;
+  } else if (p < 0.82) {          // the spikes: tapered triangles on the band
+    const s = Math.floor(R() * SPIKES), a0 = s / SPIKES * Math.PI * 2;
+    const v = Math.sqrt(R()), half = (1 - v) * (Math.PI / SPIKES) * 0.92;
+    const a = a0 + (R() * 2 - 1) * half;
+    x = Math.cos(a); z = Math.sin(a); y = BAND + v * SPIKE_H;
+  } else if (p < 0.93) {          // pearls on each spike
+    const s = Math.floor(R() * SPIKES), a = s / SPIKES * Math.PI * 2;
+    const th = R() * Math.PI * 2, ph = Math.acos(2 * R() - 1), rr = 0.065;
+    x = Math.cos(a) + rr * Math.sin(ph) * Math.cos(th); z = Math.sin(a) + rr * Math.sin(ph) * Math.sin(th); y = BAND + SPIKE_H + 0.05 + rr * Math.cos(ph);
+    k = 1;
+  } else {                        // jewels, set in the band between the spikes
+    const s = Math.floor(R() * SPIKES), a = (s + 0.5) / SPIKES * Math.PI * 2;
+    const th = R() * Math.PI * 2, rr = Math.sqrt(R()) * 0.075;
+    x = Math.cos(a) * 1.035; z = Math.sin(a) * 1.035; y = BAND * 0.5 + rr * Math.sin(th);
+    const ta = a + Math.PI / 2; x += Math.cos(ta) * rr * Math.cos(th); z += Math.sin(ta) * rr * Math.cos(th);
+    k = 2;
+  }
+  form.set([x, y - 0.5, z], i * 3); kind[i] = k;
+  chaos.set([gauss() * 1.6, gauss() * 1.1, gauss() * 1.6], i * 3);
+  // the heap: a low cone on the floor
+  const ha = R() * Math.PI * 2, hr = Math.pow(R(), 0.6) * 0.9;
+  const hr2 = Math.pow(R(), 0.8) * 0.75;
+  heap.set([Math.cos(ha) * hr2, -1.05 + Math.pow(1 - hr2 / 0.75, 1.6) * 0.42 * R(), Math.sin(ha) * hr2], i * 3);
+  delay[i] = R() * 0.9;
+  fallAt[i] = (1 - (y + 0.0) / (BAND + SPIKE_H + 0.15)) * 0.5 + R() * 0.5;   // the top lets go last
+}
+
+// ---- timeline ---------------------------------------------------------------------------
+const ASSEMBLE0 = 0.8, ASSEMBLE1 = 7.2, REIGN1 = 10.4, FALL1 = 15.6;
+function position(i, t, out) {
+  const j = i * 3;
+  const a = clamp((t - ASSEMBLE0 - delay[i] * 2.2) / (ASSEMBLE1 - ASSEMBLE0 - 2.2));
+  const e = easeInOut(a);
+  // in transit, matter swirls: a slow vortex around the axis that unwinds as it arrives
+  const swirl = (1 - e) * 2.4;
+  let x = lerp(chaos[j], form[j], e), y = lerp(chaos[j + 1], form[j + 1], e), z = lerp(chaos[j + 2], form[j + 2], e);
+  const cs = Math.cos(swirl), sn = Math.sin(swirl);
+  [x, z] = [x * cs - z * sn, x * sn + z * cs];
+  // drift while unformed
+  const d = (1 - e) * 0.12;
+  x += Math.sin(t * 0.7 + i) * d; y += Math.sin(t * 0.5 + i * 1.3) * d;
+  const f = clamp((t - REIGN1 - fallAt[i] * 3.0) / 1.9);
+  if (f > 0) {
+    const g = easeIn(f);
+    x = lerp(x, heap[j], easeOut(f)); z = lerp(z, heap[j + 2], easeOut(f)); y = lerp(y, heap[j + 1], g);
+  }
+  out[0] = x; out[1] = y; out[2] = z;
+  FALLEN = f > 0 ? f : 0;
+  return e;
+}
+
+// ---- splatting --------------------------------------------------------------------------
+const ctx = document.getElementById('c').getContext('2d');
+const img = ctx.createImageData(W, H);
+const acc = new Float32Array(W * H * 3);
+const COL = [[0.85, 0.62, 0.28], [1.0, 0.9, 0.7], [0.75, 0.05, 0.06]];
+const P = [0, 0, 0];
+let FALLEN = 0;
+function draw(t) {
+  acc.fill(0);
+  const rot = 0.25 + t * 0.28, tilt = 0.32;
+  const cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt);
+  const camZ = 4.6, F = H * 1.05;
+  const reign = t > ASSEMBLE1 && t < REIGN1 + 0.6;
+  for (let i = 0; i < N; i++) {
+    const e = position(i, t, P);
+    let x = P[0] * cr - P[2] * sr, z = P[0] * sr + P[2] * cr, y = P[1];
+    const y2 = y * ct - z * st, z2 = y * st + z * ct;
+    const zz = camZ - z2;
+    const sx = W / 2 + x / zz * F, sy = H * 0.5 - y2 / zz * F;
+    const px = sx | 0, py = sy | 0;
+    if (px < 1 || py < 1 || px >= W - 1 || py >= H - 1) continue;
+    const c = COL[kind[i]];
+    // light: a key from upper right; facing particles glint
+    const facing = clamp(0.35 + 0.65 * (-(P[0] * sr + P[2] * cr) * 0.5 + 0.5 + P[1] * 0.3));
+    const b = (0.18 + 0.32 * e) * (0.45 + 0.75 * facing) * (reign ? 1.12 : 1) * (1 - 0.72 * FALLEN);   // spent matter is duller
+    const k = (py * W + px) * 3;
+    acc[k] += c[0] * b; acc[k + 1] += c[1] * b; acc[k + 2] += c[2] * b;
+    // a soft neighbour, for bloom
+    const kk = k + 3, kd = k + W * 3;
+    acc[kk] += c[0] * b * 0.35; acc[kk + 1] += c[1] * b * 0.35; acc[kk + 2] += c[2] * b * 0.35;
+    acc[kd] += c[0] * b * 0.35; acc[kd + 1] += c[1] * b * 0.35; acc[kd + 2] += c[2] * b * 0.35;
+  }
+  const d = img.data;
+  for (let i = 0, j = 0; i < acc.length; i += 3, j += 4) {
+    // filmic: 1 - exp(-x) keeps dense gold from clipping into white
+    d[j] = 255 * (1 - Math.exp(-acc[i] * 1.6)); d[j + 1] = 255 * (1 - Math.exp(-acc[i + 1] * 1.6)); d[j + 2] = 255 * (1 - Math.exp(-acc[i + 2] * 1.6)); d[j + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  // the reign, timed to the hundredth
+  const rs = clamp(t - ASSEMBLE1, 0, REIGN1 - ASSEMBLE1);
+  document.getElementById('reign').textContent = 'REIGN 00:' + rs.toFixed(2).padStart(5, '0');
+  document.getElementById('reign').style.color = t > REIGN1 ? '#a3191b' : '';
+  const plates = smooth(1, 2.5, t) * (1 - smooth(15.4, 16.0, t));
+  document.getElementById('pl').style.opacity = 0.75 * plates;
+  document.getElementById('reign').style.opacity = 0.8 * plates * smooth(6.6, 7.4, t);
+  const veil = smooth(15.9, 16.4, t);
+  ctx.fillStyle = `rgba(0,0,0,${0.82 * veil})`; ctx.fillRect(0, 0, W, H);
+  document.getElementById('c1').style.opacity = envelope(t, 16.2, 0.8, 1.4, 0.6);
+  document.getElementById('c2').style.opacity = envelope(t, 18.0, 0.5, 1.0, 0.4);
+  grain(document.getElementById('grain'), t);
+}
+run(draw, DURATION);
+</script>
+</body>
+</html>
