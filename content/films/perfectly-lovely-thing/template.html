@@ -11,7 +11,7 @@
 <script src="../../_shared/film.js"></script>
 <style>
   .answer { position: absolute; left: 50%; top: 66%; transform: translate(-50%, -50%); width: 760px; text-align: center;
-    font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 21px; line-height: 1.55; color: #d4f6fb;
+    font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 21px; line-height: 1.55; color: #eef6ff;
     text-shadow: 0 0 14px rgba(103,232,249,0.55), 0 0 40px rgba(103,232,249,0.25); filter: blur(0.3px); opacity: 0; }
 </style>
 </head>
@@ -47,8 +47,7 @@ float body(vec3 p){
     vec3 c = vec3(sin(fi*2.4 + time*0.06)*3.6, cos(fi*1.7 + time*0.05)*2.4 + 0.6, sin(fi*1.1 + 1.0)*2.6 - 0.5);
     d = smin(d, length(q - c) - (2.1 + 0.6*sin(fi*3.3)), 1.6);
   }
-  d += (fbm(q*0.9) - 0.5) * 0.9;              // folds
-  d += (noise(q*3.1) - 0.5) * 0.12;           // wet texture
+  d += (fbm(q*0.6) - 0.5) * 0.7;              // soft folds
   return d;
 }
 float tendrils(vec3 p){
@@ -155,7 +154,7 @@ vec4 eyeLayer(vec3 p, vec3 n, float cellsU, float cellsV, float seed, float size
   float eye = 1.0 - smoothstep(0.93, 1.0, aperture);
   float ir = length(e - look);
   float iris = 1.0 - smoothstep(0.5, 0.56, ir);
-  float pupil = 1.0 - smoothstep(0.12, 0.17, length((e - look) * vec2(2.6, 0.8)));
+  float pupil = 1.0 - smoothstep(0.2, 0.25, length(e - look));
   bump = (side * e.x + up * e.y) * 0.55 * eye;
   irisCol = mix(vec3(0.40, 0.91, 0.98), vec3(0.66, 0.55, 1.0), r.z);
   return vec4(eye * step(0.001, size), iris, pupil, socket * step(0.001, size));
@@ -167,100 +166,83 @@ void main(){
   float t = 0.0; int id = 0; bool hit = false;
   for (int i=0;i<160;i++){ int k; float d = map(ro+rd*t, k); if (d < 0.004*t) { hit=true; id=k; break; } t += d*0.8; if (t > 80.0) break; }
   // the water: indigo-black, a little lighter where the text glows through it
-  vec3 water = vec3(0.012, 0.012, 0.03);
+  float wash = fbm(vec3(uv * 1.6, 1.0)) * 0.6 + fbm(vec3(uv * 5.0, 3.0)) * 0.4;
+  vec3 water = mix(vec3(0.06, 0.06, 0.13), vec3(0.12, 0.11, 0.24), wash);
   vec3 toText = textPos - ro;
   float along = max(dot(toText, rd), 0.0);
   float glow = exp(-length(toText - rd*along) * 0.55) * textLight;
   vec3 col = water + vec3(0.25,0.75,0.85) * glow * 0.10;
   if (hit) {
     vec3 p = ro + rd*t, n = normal(p);
-    vec3 L = textPos - p; float dist = length(L); L /= dist;
-    float key = max(dot(n, L), 0.0) * textLight * 7.0 / (1.0 + dist*dist*0.55);
-    float rim = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
-    if (id == 3) {
+    vec3 L = normalize(textPos - p + vec3(0.0, 6.0, 0.0));
+    float facing = dot(n, -rd);
+    float lam = dot(n, L) * 0.5 + 0.5;
+    // cel shading: three flat tones with a slightly soft step, like gouache
+    float tone = smoothstep(0.38, 0.42, lam) * 0.5 + smoothstep(0.68, 0.72, lam) * 0.5;
+    // ink outline on the silhouette, its width wobbling a little like a brush
+    float ink = 1.0 - smoothstep(0.16, 0.26 + 0.06 * noise(p * 3.0 + time), facing);
+    if (id == 1) {
+      vec3 mq = (p - maskPos) / vec3(0.19, 0.24, 0.08);
+      vec3 c = mix(vec3(0.80, 0.80, 0.88), vec3(0.98, 0.97, 1.0), tone);
+      float eyeL = smoothstep(0.05, 0.0, abs(length((mq.xy - vec2(-0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * step(0.22, mq.y);
+      float eyeR = smoothstep(0.05, 0.0, abs(length((mq.xy - vec2( 0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * step(0.22, mq.y);
+      float smile = smoothstep(0.05, 0.0, abs(length(mq.xy - vec2(0.0, 0.05)) - 0.5)) * step(mq.y, -0.15) * step(abs(mq.x), 0.4);
+      float blush = smoothstep(0.22, 0.0, min(length(mq.xy - vec2(-0.55, -0.12)), length(mq.xy - vec2(0.55, -0.12))));
+      c = mix(c, vec3(0.98, 0.72, 0.80), blush * 0.5);
+      c = mix(c, vec3(0.16, 0.13, 0.24), max(max(eyeL, eyeR), smile));
+      col = mix(c, vec3(0.16, 0.13, 0.24), ink);
+    } else if (id == 3) {
+      // the great eyes: big, round, curious, with a catchlight
       int w; bigEyes(p, w); vec4 E = bigEye(w);
       vec3 en = normalize(p - E.xyz);
       vec3 gaze = normalize(textPos - E.xyz);
-      // each great eye wakes and blinks on its own clock
       float fw = float(w);
-      float cyc = fract(time * (0.045 + 0.02 * fw) + fw * 0.31);
+      float cyc = fract(time * (0.05 + 0.02 * fw) + fw * 0.31);
       float open = smoothstep(0.0, 0.06, cyc) * (1.0 - smoothstep(0.94, 1.0, cyc)) * smoothstep(0.15 + fw*0.12, 0.35 + fw*0.12, wake);
-      float ca = dot(en, gaze);
       vec3 up = normalize(vec3(0,1,0) - gaze * gaze.y);
-      float vert = dot(en, up);
-      float lid = smoothstep(open * 0.42 - 0.02, open * 0.42 + 0.02, abs(vert));
-      float vein = smoothstep(0.6, 0.75, fbm(en * 9.0 + fw));
-      vec3 sclera = mix(vec3(0.55, 0.54, 0.58), vec3(0.30, 0.12, 0.20), vein * 0.6) * (0.02 + key * 0.45);
-      vec3 ic = w == 1 || w == 3 ? vec3(0.66, 0.55, 1.0) : vec3(0.40, 0.91, 0.98);
-      float iris = smoothstep(0.80, 0.84, ca);
-      vec3 ax = normalize(cross(gaze, up)); float th = atan(dot(en, up), dot(en, ax));
-      float fib = 0.55 + 0.45 * noise(vec3(th * 22.0, acos(clamp(ca,-1.0,1.0)) * 14.0, fw));
-      float limbal = smoothstep(0.80, 0.86, ca) * (1.0 - smoothstep(0.86, 0.80, ca) * 0.0);
-      vec3 eyeC = mix(sclera, ic * (0.06 + 0.35 * key + 0.10) * fib * mix(0.5, 1.0, smoothstep(0.82, 0.9, ca)), iris);
-      vec3 side = normalize(cross(gaze, up));
-      float slit = smoothstep(0.035, 0.02, abs(dot(en, side))) * smoothstep(0.88, 0.93, ca);
-      eyeC = mix(eyeC, vec3(0.0), slit);
-      eyeC += vec3(0.9, 0.97, 1.0) * pow(max(dot(reflect(-L, en), -rd), 0.0), 220.0) * 5.0 * textLight;
-      vec3 lidC = vec3(0.09, 0.075, 0.12) * (0.03 + key) + vec3(0.40, 0.55, 0.95) * rim * 0.06;
-      col = mix(eyeC, lidC, lid);
+      float ca = dot(en, gaze);
+      float lid = smoothstep(open * 0.62 - 0.03, open * 0.62 + 0.03, abs(dot(en, up)));
+      vec3 eyeC = mix(vec3(0.86, 0.87, 0.95), vec3(1.0), tone);
+      vec3 ic = w == 1 || w == 3 ? vec3(0.62, 0.52, 0.96) : vec3(0.36, 0.78, 0.90);
+      eyeC = mix(eyeC, ic, smoothstep(0.66, 0.69, ca));
+      eyeC = mix(eyeC, vec3(0.12, 0.10, 0.20), smoothstep(0.66, 0.68, ca) * (1.0 - smoothstep(0.69, 0.71, ca)));  // iris outline
+      eyeC = mix(eyeC, vec3(0.10, 0.08, 0.18), smoothstep(0.86, 0.88, ca));                                   // round pupil
+      vec3 cl = normalize(gaze + up * 0.35 + cross(gaze, up) * 0.25);
+      eyeC = mix(eyeC, vec3(1.0), smoothstep(0.985, 0.99, dot(en, cl)));                                       // catchlight
+      vec3 lidC = mix(vec3(0.42, 0.36, 0.66), vec3(0.58, 0.50, 0.84), tone);
+      float lidLine = smoothstep(0.05, 0.0, abs(abs(dot(en, up)) - open * 0.62)) * step(0.02, open);
+      col = mix(mix(eyeC, lidC, lid), vec3(0.16, 0.13, 0.24), max(ink, lidLine));
     } else if (id == 2) {
-      // the wheels: dark bronze-violet bands, finely graduated, with eyes along them
       int k = ring(p, 0) < ring(p, 1) ? 0 : 1;
       vec3 q = ringSpace(p, k);
       float ang = atan(q.z, q.x);
-      float ticks = smoothstep(0.85, 1.0, abs(sin(ang * 180.0))) * 0.5 + smoothstep(0.96, 1.0, abs(sin(ang * 36.0)));
-      float cell = fract(ang / 6.2832 * 48.0 + time * 0.0) - 0.5;
-      vec2 e = vec2(cell * 2.6, q.y / 0.3);
-      float cyc = fract(time * 0.07 + floor(ang / 6.2832 * 48.0) * 0.37);
-      float open = (smoothstep(0.0, 0.05, cyc) * (1.0 - smoothstep(0.93, 1.0, cyc))) * wake;
-      float eye = 1.0 - smoothstep(0.85, 1.0, length(e * vec2(1.0, 1.0 / max(open, 0.02))));
-      float pupil = 1.0 - smoothstep(0.15, 0.22, length(e * vec2(2.4, 0.9)));
-      vec3 band = vec3(0.08, 0.075, 0.12) * (0.08 + key * 0.6) + vec3(0.40, 0.55, 1.0) * rim * 0.10;
-      band += vec3(0.55, 0.62, 0.95) * ticks * 0.07;
-      vec3 ec = mix(vec3(0.45, 0.88, 0.96) * 0.35, vec3(0.0), pupil);
-      col = mix(band, ec, eye);
-    } else if (id == 1) {
-      // the mask: porcelain, a simple painted smile
-      vec3 mq = (p - maskPos) / vec3(0.19, 0.24, 0.08);
-      vec3 porcelain = vec3(0.93, 0.92, 0.95);
-      float eyeL = smoothstep(0.03, 0.0, abs(length((mq.xy - vec2(-0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * step(0.22, mq.y);
-      float eyeR = smoothstep(0.03, 0.0, abs(length((mq.xy - vec2( 0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * step(0.22, mq.y);
-      float smile = smoothstep(0.03, 0.0, abs(length(mq.xy - vec2(0.0, 0.05)) - 0.5)) * step(mq.y, -0.15) * step(abs(mq.x), 0.4);
-      vec3 c = porcelain * (0.04 + key*1.0 + rim*0.10);
-      c = mix(c, vec3(0.05,0.04,0.07), max(max(eyeL, eyeR), smile) * 0.9);
-      col = c;
+      float ticks = smoothstep(0.9, 1.0, abs(sin(ang * 36.0)));
+      vec3 band = mix(vec3(0.30, 0.28, 0.52), vec3(0.44, 0.42, 0.70), tone);
+      band = mix(band, vec3(0.80, 0.86, 1.0), ticks * 0.35);
+      col = mix(band, vec3(0.16, 0.13, 0.24), ink);
     } else {
-      // flesh: bruised violet into wet slate, with cyan bioluminescent freckles
-      float f = fbm(p*0.7);
-      vec3 flesh = mix(vec3(0.09,0.075,0.12), vec3(0.19,0.16,0.25), f);
-      flesh = mix(flesh, vec3(0.08,0.09,0.11), smoothstep(0.5, 0.75, fbm(p*0.3 + 4.0)));
-      float trans = pow(clamp(dot(-n, L) * 0.5 + 0.5, 0.0, 1.0), 2.0) * textLight * 0.6 / (1.0 + dist*dist*0.05);
-      vec3 c = flesh * (0.05 + key) + vec3(0.42,0.30,0.62) * trans * 0.35 + vec3(0.40,0.55,0.95) * rim * 0.10;
-      float spec = pow(max(dot(reflect(-L, n), -rd), 0.0), 40.0) * key * 0.5;
-      c += spec * vec3(0.7,0.9,1.0);
-      float freck = smoothstep(0.93, 0.97, noise(p*11.0)) * smoothstep(0.45, 0.7, fbm(p*0.5 + 2.0)) * (0.6 + 0.4*sin(time*1.7 + p.y*3.0 + p.x));
-      c += vec3(0.35,0.90,1.0) * freck * 0.6;
-      vec3 bump1, bump2, ic1, ic2;
-      vec4 e1 = eyeLayer(p, n, 46.0, 20.0, 1.0, 0.16, 0.22, bump1, ic1);
-      vec4 e = e1; vec3 bump = bump1; vec3 ic = ic1;
-      c *= 1.0 - 0.75 * e.w;                                  // the socket: a dark wet fold
-      if (e.x > 0.0) {
-        vec3 en = normalize(n + bump);
-        float ek = max(dot(en, L), 0.0) * textLight * 7.0 / (1.0 + dist*dist*0.55);
-        vec3 eyeC = vec3(0.55, 0.56, 0.62) * (0.02 + ek * 0.35);
-        eyeC = mix(eyeC, ic * (0.10 + 0.35 * ek + 0.12), e.y); // irises carry their own faint light
-        eyeC = mix(eyeC, vec3(0.0), e.z);
-        eyeC += vec3(0.9, 0.97, 1.0) * pow(max(dot(reflect(-L, en), -rd), 0.0), 140.0) * 4.0 * textLight + vec3(0.6,0.85,1.0) * pow(max(dot(en, -rd), 0.0), 60.0) * 0.08;
+      // body: soft lavender gouache with a paper tooth, small eyes drawn on
+      vec3 shadow = vec3(0.36, 0.31, 0.60), mid = vec3(0.50, 0.44, 0.78), light = vec3(0.66, 0.60, 0.92);
+      vec3 c = tone < 0.25 ? shadow : tone < 0.75 ? mid : light;
+      c = mix(c, c * 0.92, smoothstep(0.5, 0.7, fbm(p * 1.2)));                         // wash variation
+      float glowSpot = smoothstep(0.93, 0.97, noise(p * 6.0)) * (0.6 + 0.4 * sin(time * 1.5 + p.y * 3.0));
+      c = mix(c, vec3(0.70, 0.95, 1.0), glowSpot * 0.7);                                // soft glowing freckles
+      vec3 bump1, ic1;
+      vec4 e = eyeLayer(p, n, 40.0, 17.0, 1.0, 0.16, 0.2, bump1, ic1);
+      if (e.x > 0.0 || e.w > 0.0) {
+        vec3 eyeC = vec3(0.97, 0.97, 1.0);
+        eyeC = mix(eyeC, mix(ic1, vec3(0.36, 0.78, 0.90), 0.4), e.y);
+        eyeC = mix(eyeC, vec3(0.10, 0.08, 0.18), e.z);
+        float ring2 = smoothstep(0.0, 0.25, e.x) * (1.0 - smoothstep(0.7, 1.0, e.x));
         c = mix(c, eyeC, e.x);
+        c = mix(c, vec3(0.16, 0.13, 0.24), (1.0 - smoothstep(0.0, 0.35, e.x)) * step(0.02, e.x) * 0.9);   // drawn outline
       }
-      col = c;
+      col = mix(c, vec3(0.16, 0.13, 0.24), ink);
     }
-    // water swallows distance
-    col = mix(water, col, exp(-max(t - 12.0, 0.0) * 0.045));
+    col = mix(water, col, exp(-max(t - 16.0, 0.0) * 0.03));
   }
-  col += vec3(0.25,0.75,0.85) * glow * 0.04;
-  col = 1.0 - exp(-col * 1.15);
-  col = pow(col, vec3(1.05));
+  col += vec3(0.55,0.85,0.95) * glow * 0.05;
+  col = clamp(col, 0.0, 1.0);
   o = vec4(col, 1.0);
 }
 </script>
@@ -299,7 +281,7 @@ function draw(t) {
   const pos = [lerp(-2.6, 1.6, u), lerp(-0.4, 0.3, u), lerp(15.0, 12.6, u)];
   const f = norm(sub(target, pos)), r = norm(cross(f, [0, 1, 0])), up = cross(r, f);
   gl.uniform3fv(U('camPos'), pos); gl.uniform3fv(U('camF'), f); gl.uniform3fv(U('camR'), r); gl.uniform3fv(U('camU'), up);
-  gl.uniform1f(U('time'), t + 20.0);
+  gl.uniform1f(U('time'), Math.floor(t * 12) / 12 + 20.0);
   const textLight = smooth(1.0, 4.0, t);
   gl.uniform1f(U('textLight'), textLight);
   gl.uniform1f(U('wake'), smooth(3.0, 11.0, t));
