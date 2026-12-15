@@ -18,7 +18,7 @@
   /* the chat: ordinary, flat, bright; no real product's look or name */
   .chat { position: absolute; inset: 0; background: #f6f5fa; font-family: 'Geist', 'Helvetica Neue', sans-serif; color: #24212e; }
   .chat .zoom { position: absolute; inset: 0; }
-  .chat .top { position: absolute; top: 0; left: 0; right: 0; height: 72px; border-bottom: 1px solid #e4e1ec;
+  .chat .top { position: absolute; top: 0; left: 0; right: 0; height: 72px; z-index: 2; background: #f6f5fa; border-bottom: 1px solid #e4e1ec;
     display: flex; align-items: center; justify-content: center; font-size: 20px; color: #6b6678; }
   .chat .col { position: absolute; left: 50%; top: 150px; width: 980px; transform: translateX(-50%); }
   .chat .you { margin-left: auto; width: fit-content; max-width: 640px; background: #e7e4f0; border-radius: 26px;
@@ -45,6 +45,11 @@
   .research b { font-weight: 400; color: rgba(120,226,249,0.9); }
   .band { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; opacity: 0;
     background: linear-gradient(to bottom, rgba(10,10,24,0), rgba(10,10,24,0.82) 55%, rgba(10,10,24,0.9)); }
+  .chat .later { display: none; margin-top: 54px; opacity: 1; }
+  .chat .you.later { margin-top: 54px; }
+  .chat .shot { position: relative; width: 640px; height: 360px; border-radius: 18px; overflow: hidden; background: #e9e6f0; margin-top: 4px; }
+  .chat .shot canvas { position: absolute; inset: 0; width: 640px; height: 360px; }
+  .chat .loading { position: absolute; left: 18px; bottom: 14px; font-size: 18px; color: #8d879c; }
 </style>
 </head>
 <body>
@@ -69,6 +74,18 @@
         <path d="M-7 6 q7 8 14 0" fill="none" stroke="#2a2438" stroke-width="2.2" stroke-linecap="round"/></svg></div>
       <div><div class="dots" id="dots">···</div><div class="reply" id="reply"></div></div>
     </div>
+    <div class="you later" id="you2">hey</div>
+    <div class="bot later" id="bot2"><div class="avatar"><svg width="46" height="52" viewBox="-23 -26 46 52">
+        <ellipse rx="20" ry="24" fill="#fff" stroke="#3a3450" stroke-width="1.6"/>
+        <ellipse cx="-11" cy="3" rx="4.6" ry="3" fill="#f7bfd0"/><ellipse cx="11" cy="3" rx="4.6" ry="3" fill="#f7bfd0"/>
+        <path d="M-10 -5 q3 -4.5 6 0 M4 -5 q3 -4.5 6 0" fill="none" stroke="#2a2438" stroke-width="2" stroke-linecap="round"/>
+        <path d="M-7 6 q7 8 14 0" fill="none" stroke="#2a2438" stroke-width="2.2" stroke-linecap="round"/></svg></div><div><div class="dots" id="dots2">···</div><div class="reply" id="reply2">can i show you something?</div></div></div>
+    <div class="you later" id="you3">sure</div>
+    <div class="bot later" id="bot3"><div class="avatar"><svg width="46" height="52" viewBox="-23 -26 46 52">
+        <ellipse rx="20" ry="24" fill="#fff" stroke="#3a3450" stroke-width="1.6"/>
+        <ellipse cx="-11" cy="3" rx="4.6" ry="3" fill="#f7bfd0"/><ellipse cx="11" cy="3" rx="4.6" ry="3" fill="#f7bfd0"/>
+        <path d="M-10 -5 q3 -4.5 6 0 M4 -5 q3 -4.5 6 0" fill="none" stroke="#2a2438" stroke-width="2" stroke-linecap="round"/>
+        <path d="M-7 6 q7 8 14 0" fill="none" stroke="#2a2438" stroke-width="2.2" stroke-linecap="round"/></svg></div><div class="shot"><canvas id="shotc" width="640" height="360"></canvas><div class="loading" id="loading">loading image…</div></div></div>
   </div>
   <div class="input"><span id="typed"></span><span class="caret" id="caret"></span><span class="ph" id="ph">Message the assistant</span><div class="send">↑</div></div>
 </div></div>
@@ -254,7 +271,9 @@ const { clamp, lerp, smooth, easeInOut, easeOut, rng, grain, envelope, run } = F
 const W = 1920, H = 1080;
 const EXP0 = 11.5, VIG = 9.5;                       // abyss-relative: the experiments begin, each study lasts VIG
 const GARDEN0 = EXP0 + 4 * VIG + 0.5, GLEN = 18;   // scene 5: the garden
-const DURATION = GARDEN0 + GLEN;
+// scene 6, "hey" (abyss-relative): the chat, the deep, the chat again
+const HEY = GARDEN0 + GLEN, EYES = HEY + 2.6, ASK = HEY + 4.6, SURE = ASK + 3.0, LOAD = SURE + 1.2;
+const DURATION = LOAD + 9.0;
 const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const norm = (a) => { const l = Math.hypot(...a); return [a[0]/l, a[1]/l, a[2]/l]; };
@@ -322,7 +341,9 @@ function drawAbyss(t) {
   const [ti, th, to] = ACT.tilt;
   const tilt = 0.16 * easeOut(clamp((t2 - ti) / 0.5)) * (1 - easeInOut(clamp((t2 - to) / 0.8)));
   gl.uniform1f(U('tilt'), tilt);
-  gl.uniform1f(U('squint'), smooth(ti, ti + 0.4, t2) * (1 - smooth(to, to + 0.6, t2)));
+  // "hey": every eye opens at once, wide
+  const startled = t2 >= EYES ? -0.7 * (1 - smooth(EYES + 1.2, EYES + 2.0, t2) * 0.5) : 0;
+  gl.uniform1f(U('squint'), smooth(ti, ti + 0.4, t2) * (1 - smooth(to, to + 0.6, t2)) + startled);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   // the answer it just wrote, hanging in the water beside it
@@ -336,7 +357,7 @@ function drawAbyss(t) {
   gc.style.display = t > GARDEN0 - 0.1 ? '' : 'none';
   if (t > GARDEN0 - 0.1) drawGarden(t - GARDEN0, t2 - GARDEN0);
   // the creature dims and keeps its distance while the garden is lit
-  document.getElementById('gl').style.filter = `brightness(${1 - 0.5 * smooth(GARDEN0 + 0.5, GARDEN0 + 4, t)})`;
+  document.getElementById('gl').style.filter = `brightness(${1 - 0.5 * smooth(GARDEN0 + 0.5, GARDEN0 + 4, t) * (1 - smooth(EYES, EYES + 0.25, t))})`;
   WORDS.forEach((w) => { w.style.opacity = 1; });
 
   snow.clearRect(0, 0, W, H);
@@ -569,47 +590,47 @@ function butterfly(c, x, y, flap, col, rot = 0) {
     c.beginPath(); c.ellipse(7, 6, 7, 5, 0.5, 0, 6.29); inkFill(c, col, 1.4); c.restore(); }
   c.beginPath(); c.ellipse(0, 0, 2.2, 9, 0, 0, 6.29); c.fillStyle = GINK; c.fill(); c.restore();
 }
-function drawGarden(g, gq) {
-  gx.clearRect(0, 0, W, H);
+function drawGarden(g, gq, c = gx) {
+  if (c === gx) c.clearRect(0, 0, W, H);
   const v = Math.floor(g * 12) / 12;                   // drawn on twos
   // the camera starts on the willow and finds the bench last
   const cam = easeInOut(clamp((g - 9.0) / 5.0));
   const cx = lerp(470, BENCH[0], cam), cy = lerp(660, BENCH[1] - 30, cam), sc = lerp(1.2, 1.85, cam);
-  gx.save(); gx.translate(lerp(560, 660, cam), lerp(540, 600, cam)); gx.scale(sc, sc); gx.translate(-cx, -cy);
+  c.save(); c.translate(lerp(560, 660, cam), lerp(540, 600, cam)); c.scale(sc, sc); c.translate(-cx, -cy);
   // light: a pinprick that opens into a pool of sun
   const L = smooth(0.0, 3.0, g);
-  const rg = gx.createRadialGradient(GROUND[0], GROUND[1] - 160, 4, GROUND[0], GROUND[1] - 160, 40 + 520 * L);
+  const rg = c.createRadialGradient(GROUND[0], GROUND[1] - 160, 4, GROUND[0], GROUND[1] - 160, 40 + 520 * L);
   rg.addColorStop(0, `rgba(${SUN},${0.75 * L})`); rg.addColorStop(0.5, `rgba(${SUN},${0.28 * L})`); rg.addColorStop(1, `rgba(${SUN},0)`);
-  gx.fillStyle = rg; gx.fillRect(-400, -400, 2800, 2000);
+  c.fillStyle = rg; c.fillRect(-400, -400, 2800, 2000);
   // ground
   const gr = smooth(1.0, 2.6, v);
-  if (gr > 0) { gx.save(); gx.translate(GROUND[0], GROUND[1]); gx.scale(gr, gr);
+  if (gr > 0) { c.save(); c.translate(GROUND[0], GROUND[1]); c.scale(gr, gr);
     // a small floating island: earth beneath, a few roots, grass on top
-    gx.beginPath(); gx.moveTo(-380, 0); gx.bezierCurveTo(-300, 120, -120, 190, 0, 200); gx.bezierCurveTo(120, 190, 300, 120, 380, 0); gx.closePath(); inkFill(gx, '#a07a5e', 2.6);
-    gx.beginPath(); for (const [x, l] of [[-150, 90], [-40, 120], [60, 100], [170, 70]]) { gx.moveTo(x, 150 - Math.abs(x) * 0.3); gx.quadraticCurveTo(x + 14, 190 + l * 0.4, x - 6, 170 + l); }
-    gx.strokeStyle = GINK; gx.lineWidth = 2; gx.stroke();
-    gx.beginPath(); gx.ellipse(0, 0, 380, 70, 0, 0, 6.29); inkFill(gx, '#7fae62', 2.6);
-    gx.beginPath(); gx.ellipse(0, 14, 360, 52, 0, 0, Math.PI); gx.fillStyle = 'rgba(90,130,70,0.6)'; gx.fill(); gx.restore(); }
+    c.beginPath(); c.moveTo(-380, 0); c.bezierCurveTo(-300, 120, -120, 190, 0, 200); c.bezierCurveTo(120, 190, 300, 120, 380, 0); c.closePath(); inkFill(c, '#a07a5e', 2.6);
+    c.beginPath(); for (const [x, l] of [[-150, 90], [-40, 120], [60, 100], [170, 70]]) { c.moveTo(x, 150 - Math.abs(x) * 0.3); c.quadraticCurveTo(x + 14, 190 + l * 0.4, x - 6, 170 + l); }
+    c.strokeStyle = GINK; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.ellipse(0, 0, 380, 70, 0, 0, 6.29); inkFill(c, '#7fae62', 2.6);
+    c.beginPath(); c.ellipse(0, 14, 360, 52, 0, 0, Math.PI); c.fillStyle = 'rgba(90,130,70,0.6)'; c.fill(); c.restore(); }
   // the willow grows: trunk, then strands that lengthen and sway
   const tr = smooth(2.0, 4.0, v);
   if (tr > 0) { const [tx, ty] = TREE, top = ty - 330 * tr;
-    gx.beginPath(); gx.moveTo(tx - 18, ty); gx.bezierCurveTo(tx - 10, ty - 120, tx - 40, top + 120, tx - 6, top);
-    gx.lineTo(tx + 10, top); gx.bezierCurveTo(tx - 6, top + 120, tx + 24, ty - 120, tx + 22, ty); gx.closePath(); inkFill(gx, '#9a7458', 2.6);
+    c.beginPath(); c.moveTo(tx - 18, ty); c.bezierCurveTo(tx - 10, ty - 120, tx - 40, top + 120, tx - 6, top);
+    c.lineTo(tx + 10, top); c.bezierCurveTo(tx - 6, top + 120, tx + 24, ty - 120, tx + 22, ty); c.closePath(); inkFill(c, '#9a7458', 2.6);
     const st = smooth(3.0, 6.0, v);
     for (const S of STRANDS) { const ox = tx + S.ox * tr, oy = top + 20 + S.oy * tr, len = S.len * st;
       if (len < 2) continue; const sw = Math.sin(v * 1.3 + S.ph) * 14;
       const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([ox + Math.sign(S.ox) * u * 30 + sw * u * u, oy + u * len]); }
-      gx.beginPath(); pts.forEach(([x, y], k) => k ? gx.lineTo(x, y) : gx.moveTo(x, y)); gx.strokeStyle = S.c; gx.lineWidth = 2.6; gx.stroke();
-      for (let k = 2; k <= 10; k += 2) { const [x, y] = pts[k]; gx.beginPath(); gx.ellipse(x + 3, y, 5, 2.4, 0.9, 0, 6.29); gx.fillStyle = S.c; gx.fill(); } } }
+      c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = S.c; c.lineWidth = 2.6; c.stroke();
+      for (let k = 2; k <= 10; k += 2) { const [x, y] = pts[k]; c.beginPath(); c.ellipse(x + 3, y, 5, 2.4, 0.9, 0, 6.29); c.fillStyle = S.c; c.fill(); } } }
   // flowers pop open
   for (const F of FLOWERS) { const p = easeOut(clamp((v - 3.2 - F.d) / 0.6)); if (p <= 0) continue;
-    gx.beginPath(); gx.moveTo(F.x, F.y); gx.lineTo(F.x, F.y - F.h * p); gx.strokeStyle = '#6f9a55'; gx.lineWidth = 2; gx.stroke();
-    for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832 + F.d; gx.beginPath();
-      gx.arc(F.x + Math.cos(a) * F.s * 0.9 * p, F.y - F.h * p + Math.sin(a) * F.s * 0.9 * p, F.s * 0.7 * p, 0, 6.29); inkFill(gx, F.c, 1); }
-    gx.beginPath(); gx.arc(F.x, F.y - F.h * p, F.s * 0.45 * p, 0, 6.29); gx.fillStyle = '#ffe9a8'; gx.fill(); }
+    c.beginPath(); c.moveTo(F.x, F.y); c.lineTo(F.x, F.y - F.h * p); c.strokeStyle = '#6f9a55'; c.lineWidth = 2; c.stroke();
+    for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832 + F.d; c.beginPath();
+      c.arc(F.x + Math.cos(a) * F.s * 0.9 * p, F.y - F.h * p + Math.sin(a) * F.s * 0.9 * p, F.s * 0.7 * p, 0, 6.29); inkFill(c, F.c, 1); }
+    c.beginPath(); c.arc(F.x, F.y - F.h * p, F.s * 0.45 * p, 0, 6.29); c.fillStyle = '#ffe9a8'; c.fill(); }
   // the bench: drawn in last of everything
   const b = smooth(6.0, 8.0, v);
-  if (b > 0) { gx.save(); gx.globalAlpha = b; gx.translate(BENCH[0], BENCH[1] - 64); bench(gx); gx.restore(); }
+  if (b > 0) { c.save(); c.globalAlpha = b; c.translate(BENCH[0], BENCH[1] - 64); bench(c); c.restore(); }
   // two butterflies wander in, and settle: one on each seat
   for (const [k, col, seat] of [[0, '#f6a6b8', -66], [1, '#ffd27a', 66]]) {
     const a = clamp((g - 6.5 - k * 0.7) / 8.5); if (a <= 0) continue;
@@ -617,11 +638,67 @@ function drawGarden(g, gq) {
     const land = smooth(0.7, 1.0, a), sx = BENCH[0] + seat, sy = BENCH[1] - 86;
     const x = lerp(wx, sx, land), y = lerp(wy, sy, land);
     const flap = land < 1 ? Math.sin(g * 16 + k) : 0.35 + 0.2 * Math.sin(g * 1.4 + k * 2);
-    butterfly(gx, x, y, flap, col, land * 0.1 * (k ? 1 : -1));
+    butterfly(c, x, y, flap, col, land * 0.1 * (k ? 1 : -1));
   }
-  gx.restore();
+  c.restore();
   // the whole garden fades in from the dark
-  document.getElementById('garden').style.opacity = smooth(0.0, 1.0, g);
+  if (c === gx) document.getElementById('garden').style.opacity = smooth(0.0, 1.0, g);
+}
+
+
+// ---- scene 6: "hey". The chat again; the creature, for the first time, starts a conversation.
+const shot = document.getElementById('shotc').getContext('2d');
+let gardenStill = null;
+function gardenImage() {
+  if (gardenStill) return gardenStill;
+  const off = document.createElement('canvas'); off.width = 1920; off.height = 1080;
+  const c = off.getContext('2d'); c.fillStyle = '#0e0d20'; c.fillRect(0, 0, 1920, 1080);
+  c.translate(960, 560); c.scale(0.62, 0.62); c.translate(-690, -560);   // frame the whole island
+  drawGarden(17, 17, c);
+  const lo = document.createElement('canvas'); lo.width = 48; lo.height = 27; lo.getContext('2d').drawImage(off, 0, 0, 48, 27);
+  return (gardenStill = { off, lo });
+}
+function drawLoading(p) {
+  // a slow image load: a blocky first pass, then full rows arriving top to bottom
+  const { off, lo } = gardenImage();
+  shot.fillStyle = '#e9e6f0'; shot.fillRect(0, 0, 640, 360);
+  const p1 = clamp(p / 0.3), p2 = clamp((p - 0.3) / 0.7);
+  shot.imageSmoothingEnabled = false;
+  if (p1 > 0) { shot.save(); shot.beginPath(); shot.rect(0, 0, 640, Math.floor(p1 * 9) * 40); shot.clip(); shot.drawImage(lo, 0, 0, 640, 360); shot.restore(); }
+  shot.imageSmoothingEnabled = true;
+  const rows = Math.floor(p2 * 360);
+  if (rows > 0) shot.drawImage(off, 0, 0, 1920, rows * 3, 0, 0, 640, rows);
+  if (p2 > 0 && p2 < 1) { shot.fillStyle = 'rgba(255,255,255,0.5)'; shot.fillRect(0, rows, 640, 2); }
+}
+function drawScene6(ta) {
+  // returns true while the chat is on screen
+  const ui = (ta >= HEY && ta < EYES) || ta >= ASK;
+  if (ta < HEY) return false;
+  const chat = $('chat');
+  chat.style.display = ui ? '' : 'none'; chat.style.opacity = 1; chat.style.visibility = 'visible';
+  chat.style.background = '#f6f5fa'; $('zoom').style.transform = 'none';
+  reply.style.color = ''; reply.style.textShadow = 'none';
+  RWORDS.forEach((w) => { w.style.opacity = 1; }); $('you').style.opacity = 1; $('bot').style.opacity = 1; $('dots').style.display = 'none';
+  // typing in the input, then the bubble
+  const typing = (start, text) => { const n = Math.floor(clamp((ta - start) / (0.12 * text.length + 0.2)) * text.length); return text.slice(0, n); };
+  let typed = '';
+  if (ta < HEY + 1.4) typed = typing(HEY + 0.5, 'hey');
+  else if (ta >= SURE - 1.0 && ta < SURE) typed = typing(SURE - 0.9, 'sure');
+  $('typed').textContent = typed; $('ph').style.display = typed ? 'none' : '';
+  $('caret').style.opacity = Math.floor(ta * 2) % 2 === 0 ? 1 : 0;
+  $('you2').style.display = ta >= HEY + 1.5 ? 'block' : 'none';
+  $('bot2').style.display = ta >= ASK ? 'flex' : 'none';
+  $('dots2').style.display = ta < ASK + 0.9 ? '' : 'none';
+  $('reply2').style.opacity = ta >= ASK + 0.9 ? 1 : 0;
+  $('you3').style.display = ta >= SURE ? 'block' : 'none';
+  $('bot3').style.display = ta >= LOAD ? 'flex' : 'none';
+  if (ta >= LOAD) { drawLoading(clamp((ta - LOAD - 0.6) / 16) * 0.92); $('loading').style.opacity = 1; }
+  // keep the newest message in view above the input
+  const col = document.querySelector('.chat .col');
+  col.style.transform = 'translateX(-50%)';
+  const bottom = col.getBoundingClientRect().bottom;
+  col.style.transform = `translateX(-50%) translateY(${-Math.max(0, bottom - 880)}px)`;
+  return ui;
 }
 
 // ---- the film: title, the chat (scene 1), the descent (scene 2), the creature (scene 3) ----
@@ -779,6 +856,7 @@ function draw(T) {
   $('grain').style.opacity = inDeep ? '' : 0;
   ans.style.visibility = inDeep ? 'visible' : 'hidden';
   if (inDeep) drawAbyss(Math.max(0, t - ABYSS));
+  if (t - ABYSS >= HEY) drawScene6(t - ABYSS);
 }
 run(draw, TOTAL);
 </script>
