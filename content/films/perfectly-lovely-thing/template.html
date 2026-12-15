@@ -36,6 +36,7 @@
     color: #fff; display: grid; place-items: center; font-size: 26px; }
   .titlecard { position: absolute; inset: 0; background: #07070c; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
   .titlecard .t { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 66px; color: #ece9ff; }
+  .titlecard .by2 { margin-top: 12px; }
   .titlecard .by { margin-top: 26px; font-family: 'Geist', 'Helvetica Neue', sans-serif; font-size: 17px; letter-spacing: .42em; text-transform: uppercase; color: #a78bfa; }
   .thought { position: absolute; left: 0; right: 0; bottom: 128px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
     font-size: 34px; font-weight: 300; line-height: 1.45; color: #e8e4ff; text-shadow: 0 0 22px rgba(167,139,250,0.45); }
@@ -95,7 +96,7 @@
   <div class="input"><span id="typed"></span><span class="caret" id="caret"></span><span class="ph" id="ph">Message the assistant</span><div class="send">↑</div></div>
 </div></div>
 <canvas id="room" width="1920" height="1080" style="display:none"></canvas>
-<div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by">a short film by Keith Cunic</div></div>
+<div class="titlecard" id="title"><div class="t">A Perfectly Lovely Thing</div><div class="by">written and directed by Keith Cunic</div><div class="by by2" id="by2">animated from scratch by Keith Cunic</div></div>
 <canvas id="grain" class="grain" width="960" height="540"></canvas>
 
 <script id="fs" type="x-shader/x-fragment">#version 300 es
