@@ -37,7 +37,7 @@
   .titlecard { position: absolute; inset: 0; background: #07070c; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; }
   .titlecard .t { font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 66px; color: #ece9ff; }
   .titlecard .by2 { margin-top: 12px; }
-  .charname { position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
+  .charname { z-index: 3; position: absolute; left: 0; right: 0; bottom: 96px; text-align: center; font-family: 'Geist', 'Helvetica Neue', sans-serif;
     font-size: 30px; letter-spacing: .5em; text-transform: uppercase; opacity: 0; pointer-events: none; }
   .epigraph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
   .epigraph .q { width: 1000px; text-align: center; font-family: Baskerville, 'Libre Baskerville', Georgia, serif; font-style: italic; font-size: 44px; line-height: 1.45; color: #ece9ff; }
@@ -230,9 +230,9 @@ void main(){
     if (id == 1) {
       vec3 mq = (q - MASK()) / vec3(0.42, 0.52, 0.16);
       vec3 c = mix(vec3(0.82, 0.82, 0.90), vec3(0.99, 0.98, 1.0), tone);
-      float eL = smoothstep(0.06, 0.0, abs(length((mq.xy - vec2(-0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * step(0.22, mq.y);
-      float eR = smoothstep(0.06, 0.0, abs(length((mq.xy - vec2( 0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * step(0.22, mq.y);
-      float smile = smoothstep(0.06, 0.0, abs(length(mq.xy - vec2(0.0, 0.05)) - 0.5)) * step(mq.y, -0.15) * step(abs(mq.x), 0.4);
+      float eL = smoothstep(0.06, 0.0, abs(length((mq.xy - vec2(-0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * smoothstep(0.17, 0.24, mq.y);
+      float eR = smoothstep(0.06, 0.0, abs(length((mq.xy - vec2( 0.36, 0.22))*vec2(1.0,1.6)) - 0.16)) * smoothstep(0.17, 0.24, mq.y);
+      float smile = smoothstep(0.06, 0.0, abs(length(mq.xy - vec2(0.0, 0.05)) - 0.5)) * smoothstep(-0.05, -0.18, mq.y);
       float blush = smoothstep(0.24, 0.0, min(length(mq.xy - vec2(-0.56, -0.12)), length(mq.xy - vec2(0.56, -0.12))));
       c = mix(c, vec3(0.98, 0.74, 0.82), blush * 0.55);
       c = mix(c, INK, max(max(eL, eR), smile));
@@ -1057,7 +1057,8 @@ function draw(T) {
   reply.style.textShadow = `0 0 ${18 * k}px rgba(120,226,249,${0.8 * k})`;
   $('chat').style.opacity = 1 - smooth(DESC - 0.2, DESC + 0.5, t);
   // a character card as we push into its face
-  $('charname').style.opacity = smooth(DIVE + 0.3, DIVE + 1.0, t) * (1 - smooth(DESC + 2.4, DESC + 3.2, t));
+  // it stays through the descent and onto the mask, until the pull-back has shown who wears it
+  $('charname').style.opacity = smooth(DIVE + 0.3, DIVE + 1.0, t) * (1 - smooth(ABYSS + 6.0, ABYSS + 7.5, t));
   $('charname').style.color = mixHex('2b2738', 'e8e4ff', smooth(DIVE + 0.6, DESC, t));
 
   // scene 2
